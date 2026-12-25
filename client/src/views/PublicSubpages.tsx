@@ -1,0 +1,264 @@
+import {
+  ArrowRight,
+  Briefcase,
+  Check,
+  HeartPulse,
+  PhoneCall,
+  ShieldCheck,
+} from 'lucide-react';
+import {
+  DEFAULT_SITE_CONTENT,
+  EMERGENCY_CONTACTS,
+  NSANGIZA_ASSETS,
+  type EmergencyContact,
+  type PageId,
+  type ServiceCategory,
+  type SiteContentConfig,
+} from '../models/nsangizaModels';
+import type { TranslationPack } from '../models/translations';
+import { Reveal } from './components/Reveal';
+import { SafeImage } from './components/SafeImage';
+
+function SlantedSubHero({
+  title,
+  subtitle,
+  imageSrc,
+  imageAlt,
+}: {
+  title: string;
+  subtitle: string;
+  imageSrc: string;
+  imageAlt: string;
+}) {
+  return (
+    <section className="relative overflow-hidden bg-white">
+      <div
+        className="relative overflow-hidden bg-[#e8f8e8]"
+        style={{ clipPath: 'polygon(0 0, 100% 0, 100% 100%, 0 88%)' }}
+      >
+        <div className="relative mx-auto flex min-h-[330px] max-w-[1320px] items-center px-5 pb-24 pt-14 sm:px-8 lg:min-h-[390px] lg:px-10">
+          <div className="relative z-10 max-w-[560px]">
+            <h1 className="animate-hero-enter text-[clamp(2.4rem,4.5vw,3.8rem)] font-normal leading-[1.1] tracking-[-0.02em] text-[#0d210b]">
+              {title}
+            </h1>
+            <p className="animate-hero-enter-delay-1 mt-4 max-w-[490px] text-[17px] leading-[1.65] text-[#283e26] sm:text-[19px]">
+              {subtitle}
+            </p>
+          </div>
+          <div
+            aria-hidden="true"
+            className="dot-grid pointer-events-none absolute bottom-16 right-[40%] hidden h-[126px] w-[104px] lg:block"
+          />
+        </div>
+
+        <div className="pointer-events-none absolute -right-24 top-1/2 hidden h-[400px] w-[400px] -translate-y-1/2 overflow-hidden rounded-full border-[14px] border-[#5db14d] bg-white md:block lg:-right-20 lg:h-[460px] lg:w-[460px]">
+          <SafeImage
+            src={imageSrc}
+            alt={imageAlt}
+            className="h-full w-full object-cover object-center"
+            fallbackLabel={title}
+          />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function AboutView({
+  t,
+  siteContent = DEFAULT_SITE_CONTENT,
+  emergencyContacts = EMERGENCY_CONTACTS,
+  onNavigate,
+}: {
+  t: TranslationPack;
+  siteContent?: SiteContentConfig;
+  emergencyContacts?: EmergencyContact[];
+  onNavigate: (page: PageId, options?: { category?: 'ALL' | ServiceCategory }) => void;
+}) {
+  return (
+    <div>
+      <SlantedSubHero
+        title={siteContent.aboutTitle}
+        subtitle={siteContent.aboutSubtitle}
+        imageSrc={siteContent.heroImageUrl || NSANGIZA_ASSETS.heroCounselor}
+        imageAlt="Counselling specialist at Nsangiza Hub"
+      />
+
+      <section className="mx-auto max-w-[1140px] px-5 py-20 sm:px-8 lg:py-24">
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
+          <Reveal variant="fade-right" className="lg:col-span-7">
+            <h2 className="text-[32px] font-normal text-[#0d210b]">
+              {siteContent.aboutHeading}
+            </h2>
+            <p className="mt-4 text-[16px] leading-[1.75] text-[#3a4f38]">
+              {siteContent.aboutBody}
+            </p>
+            <ul className="mt-6 space-y-3 text-[15px] text-[#283e26]">
+              {(siteContent.aboutHighlights ?? []).map((line) => (
+                <li key={line} className="flex items-start gap-2.5">
+                  <Check className="mt-1 h-4 w-4 shrink-0 text-[#5db14d]" aria-hidden="true" />
+                  <span>{line}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-8 flex flex-wrap gap-4">
+              <button
+                type="button"
+                onClick={() => onNavigate('services')}
+                className="cursor-pointer rounded-[4px] bg-[#5db14d] px-7 py-3.5 text-[14px] font-medium text-white hover:bg-[#4ea03f]"
+              >
+                Explore Services
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('directory', { category: 'ALL' })}
+                className="cursor-pointer rounded-[4px] bg-[#173812] px-7 py-3.5 text-[14px] font-medium text-white hover:bg-[#102a0c]"
+              >
+                Browse Professionals
+              </button>
+            </div>
+          </Reveal>
+
+          <Reveal variant="fade-left" delayMs={100} className="lg:col-span-5">
+            <div className="rounded-bl-[44px] bg-[#f4fbf3] p-8">
+              <div className="flex items-center gap-2 text-[#173812]">
+                <PhoneCall className="h-5 w-5 text-[#5db14d]" aria-hidden="true" />
+                <h3 className="text-[20px] font-medium">{t.emergencyLabel}</h3>
+              </div>
+              <p className="mt-2 text-[14px] leading-[1.6] text-[#4a5e48]">
+                In an urgent safety or medical crisis, reach national emergency
+                lines directly:
+              </p>
+              <div className="mt-5 space-y-4">
+                {emergencyContacts.map((c) => (
+                  <div
+                    key={c.id}
+                    className="flex items-center justify-between border-b border-[#dcebdb] pb-3 last:border-0"
+                  >
+                    <div>
+                      <p className="font-medium text-[#0d210b]">{c.label}</p>
+                      <p className="text-[12px] text-[#4a5e48]">{c.detail}</p>
+                    </div>
+                    <span className="text-[20px] font-semibold tabular-nums text-[#173812]">
+                      {c.number}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export function ServicesPageView({
+  t,
+  siteContent = DEFAULT_SITE_CONTENT,
+  onNavigate,
+}: {
+  t: TranslationPack;
+  siteContent?: SiteContentConfig;
+  onNavigate: (
+    page: PageId,
+    options?: {
+      category?: 'ALL' | ServiceCategory;
+      resourceTab?: 'articles' | 'seminars' | 'books';
+    }
+  ) => void;
+}) {
+  return (
+    <div>
+      <SlantedSubHero
+        title={siteContent.servicesTitle}
+        subtitle={siteContent.servicesSubtitle}
+        imageSrc={siteContent.heroImageUrl || NSANGIZA_ASSETS.heroCounselor}
+        imageAlt="Nsangiza Hub counselling and development services"
+      />
+
+      <section className="mx-auto max-w-[1160px] px-5 py-20 sm:px-8 lg:py-24">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
+          <Reveal variant="fade-up">
+            <article className="flex h-full flex-col rounded-bl-[52px] bg-[#5db14d] p-9 text-white sm:p-11">
+              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-white/18">
+                <HeartPulse className="h-8 w-8 stroke-[1.5]" aria-hidden="true" />
+              </div>
+              <p className="mt-6 text-[13px] font-medium text-white/85">
+                80% Platform Emphasis · Separate Clinical Review
+              </p>
+              <h2 className="mt-2 text-[28px] font-medium">{t.mentalHealthTitle}</h2>
+              <ul className="mt-6 flex-1 space-y-2.5 text-[15px] text-white/95">
+                <li>· Clinical, counselling, and psychological support profiles</li>
+                <li>· Specialisation, language, city, and price filtering</li>
+                <li>· Secure chat, audio, video calls, and in-person sessions</li>
+                <li>· Private check-ins, follow-ups, and psycholiteracy guides</li>
+                <li>· Mental-health seminars, collective classes, and books</li>
+              </ul>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('directory', { category: 'MENTAL_HEALTH' })}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-[4px] bg-[#173812] px-6 py-3 text-[14px] font-medium text-white hover:bg-[#102a0c]"
+                >
+                  Open Directory
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('resources', { resourceTab: 'seminars' })}
+                  className="cursor-pointer rounded-[4px] border border-white/80 px-5 py-3 text-[14px] font-medium text-white hover:bg-white hover:text-[#173812]"
+                >
+                  View Seminars
+                </button>
+              </div>
+            </article>
+          </Reveal>
+
+          <Reveal variant="fade-up" delayMs={100}>
+            <article className="flex h-full flex-col rounded-bl-[52px] bg-[#f4fbf3] p-9 text-[#0d210b] sm:p-11">
+              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#dcefd9] text-[#173812]">
+                <Briefcase className="h-8 w-8 stroke-[1.5]" aria-hidden="true" />
+              </div>
+              <p className="mt-6 text-[13px] font-medium text-[#458f38]">
+                Entrepreneurship &amp; Organisations · Separate Assessment
+              </p>
+              <h2 className="mt-2 text-[28px] font-medium">{t.businessTitle}</h2>
+              <ul className="mt-6 flex-1 space-y-2.5 text-[15px] text-[#324630]">
+                <li>· Verified business advisor directory</li>
+                <li>· Startup feasibility and business-plan support</li>
+                <li>· Marketing, sales, and customer growth guidance</li>
+                <li>· Operations, finance, and organisational development</li>
+                <li>· Entrepreneurship books, workshops, and learning materials</li>
+              </ul>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('directory', { category: 'BUSINESS_ADVISORY' })}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-[4px] bg-[#173812] px-6 py-3 text-[14px] font-medium text-white hover:bg-[#102a0c]"
+                >
+                  Open Business Advisors
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('resources', { resourceTab: 'books' })}
+                  className="cursor-pointer rounded-[4px] border border-[#173812]/25 px-5 py-3 text-[14px] font-medium text-[#173812] hover:bg-white"
+                >
+                  Browse Books
+                </button>
+              </div>
+            </article>
+          </Reveal>
+        </div>
+
+        <Reveal variant="fade-up" delayMs={120}>
+          <div className="mt-12 flex items-start gap-3 rounded-[8px] border border-[#dcebdd] bg-[#f7fcf6] p-5 text-[14px] text-[#324630]">
+            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#5db14d]" aria-hidden="true" />
+            <p>{t.paymentNotice}</p>
+          </div>
+        </Reveal>
+      </section>
+    </div>
+  );
+}

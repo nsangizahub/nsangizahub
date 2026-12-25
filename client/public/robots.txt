@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /workspace
+Disallow: /api/
+Disallow: /admin
+
+Sitemap: https://www.nsangizahub.rw/sitemap.xml
