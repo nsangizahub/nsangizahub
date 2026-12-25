@@ -413,13 +413,6 @@ export function PublicHomeView({
                   {cms.teamSubtitle || t.teamSubtitle}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={onOpenAuth}
-                className="cursor-pointer whitespace-nowrap text-[14px] font-medium text-[#458f38] underline underline-offset-4 hover:text-[#173812]"
-              >
-                Manage via Admin Portal
-              </button>
             </div>
 
             {publishedStaff.length === 0 ? (

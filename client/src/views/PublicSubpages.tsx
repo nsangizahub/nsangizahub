@@ -2,6 +2,8 @@ import {
   ArrowRight,
   Briefcase,
   Check,
+  ChevronDown,
+  CircleHelp,
   HeartPulse,
   PhoneCall,
   ShieldCheck,
@@ -17,6 +19,34 @@ import {
 import type { TranslationPack } from '../models/translations';
 import { Reveal } from './components/Reveal';
 import { SafeImage } from './components/SafeImage';
+
+const ABOUT_FAQS = [
+  {
+    question: 'What is Nsangiza Hub?',
+    answer:
+      'Nsangiza Hub connects people in Rwanda with mental-health support, wellbeing resources, and business advisory services.',
+  },
+  {
+    question: 'How do I find the right professional?',
+    answer:
+      'Browse the directory and filter by service category, location, language, and consultation option. Review each profile for its services, fees, and availability.',
+  },
+  {
+    question: 'Can I meet a professional online or in person?',
+    answer:
+      'Available consultation options vary by professional. Check the professional’s profile and appointment options before booking.',
+  },
+  {
+    question: 'How can I tell if a professional is verified?',
+    answer:
+      'Look for the verification status on the professional’s profile. Verified profiles have completed the platform’s document review and approval process.',
+  },
+  {
+    question: 'Is Nsangiza Hub an emergency service?',
+    answer:
+      'No. Nsangiza Hub does not provide emergency response. If you are in immediate danger or facing an urgent medical crisis, contact local emergency services directly.',
+  },
+] as const;
 
 function SlantedSubHero({
   title,
@@ -162,6 +192,45 @@ export function AboutView({
             </div>
           </Reveal>
         </div>
+      </section>
+
+      <section
+        aria-labelledby="about-faq-heading"
+        className="mx-auto max-w-[900px] px-5 pb-20 sm:px-8 lg:pb-24"
+      >
+        <Reveal variant="fade-up">
+          <div className="mb-8 text-center">
+            <CircleHelp
+              className="mx-auto h-8 w-8 text-[#5db14d]"
+              aria-hidden="true"
+            />
+            <h2
+              id="about-faq-heading"
+              className="mt-3 text-[30px] font-normal text-[#0d210b]"
+            >
+              Frequently Asked Questions
+            </h2>
+          </div>
+          <div className="space-y-3">
+            {ABOUT_FAQS.map(({ question, answer }) => (
+              <details
+                key={question}
+                className="group rounded-[8px] border border-[#dcebdd] bg-[#f7fcf6] px-5 py-4"
+              >
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium text-[#173812] marker:content-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#5db14d]">
+                  <span>{question}</span>
+                  <ChevronDown
+                    className="h-5 w-5 shrink-0 text-[#5db14d] transition-transform group-open:rotate-180"
+                    aria-hidden="true"
+                  />
+                </summary>
+                <p className="mt-3 pr-8 text-[14px] leading-[1.7] text-[#3a4f38]">
+                  {answer}
+                </p>
+              </details>
+            ))}
+          </div>
+        </Reveal>
       </section>
     </div>
   );

@@ -126,16 +126,24 @@ export function Footer({
                       <span className="truncate">{siteContent.contactEmail}</span>
                     </a>
                   )}
-                  {contactPhones.map((phone) => (
-                    <a
-                      key={phone}
-                      href={buildTelHref(phone)}
-                      className="inline-flex items-center gap-2 hover:text-[#5db14d]"
-                    >
-                      <Phone className="h-4 w-4 shrink-0 text-[#5db14d]" aria-hidden="true" />
-                      <span>{phone}</span>
-                    </a>
-                  ))}
+                  {contactPhones.length > 0 && (
+                    <div className="flex flex-col items-start gap-2 sm:col-span-2">
+                      {contactPhones.map((phone) => (
+                        <a
+                          key={phone}
+                          href={buildTelHref(phone)}
+                          aria-label={`Call ${phone}`}
+                          className="inline-flex items-center gap-2 hover:text-[#5db14d]"
+                        >
+                          <Phone
+                            className="h-4 w-4 shrink-0 text-[#5db14d]"
+                            aria-hidden="true"
+                          />
+                          <span>{phone}</span>
+                        </a>
+                      ))}
+                    </div>
+                  )}
                   {siteContent.workAddress.trim() && (
                     <p className="inline-flex items-start gap-2 sm:col-span-2">
                       <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#5db14d]" aria-hidden="true" />
@@ -327,6 +335,15 @@ export function Footer({
             <span>Copyright © 2026 Nsangiza Hub. All rights reserved.</span>
             <span aria-hidden="true">·</span>
             <span>Rwanda · Psychological Support &amp; Business Counselling</span>
+            <span aria-hidden="true">·</span>
+            <a
+              href="https://www.ishconnect.rw"
+              target="_blank"
+              rel="noreferrer"
+              className="transition-colors hover:text-[#5db14d]"
+            >
+              Developed by Ish
+            </a>
           </p>
           <div className="flex flex-wrap items-center gap-5 font-medium">
             <button

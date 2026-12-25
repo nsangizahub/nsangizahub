@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Leaf } from 'lucide-react';
 import { optimizeCloudinaryUrl } from '../../services/cloudinary';
 
 interface SafeImageProps {
@@ -34,7 +33,12 @@ export function SafeImage({
         aria-label={alt}
         className={`flex flex-col items-center justify-center bg-gradient-to-br from-[#e8f8e8] to-[#c7ebc5] text-[#173812] p-4 ${className}`}
       >
-        <Leaf className="w-8 h-8 mb-2 opacity-70" aria-hidden="true" />
+        <img
+          src="/nh-logo.jpg"
+          alt=""
+          aria-hidden="true"
+          className="mb-2 h-12 w-12 rounded-[10px] object-cover"
+        />
         {fallbackLabel && (
           <span className="text-xs font-medium text-center leading-snug opacity-80">
             {fallbackLabel}
