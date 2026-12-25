@@ -6,7 +6,7 @@ services:
     plan: free
     region: frankfurt
     healthCheckPath: /api/health
-    buildCommand: npm ci --include=dev && npm run build -w server
+    buildCommand: npm ci --include=dev && npm run build
     startCommand: npm run start -w server
     envVars:
       - key: NODE_ENV
