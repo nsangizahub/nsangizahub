@@ -15,7 +15,15 @@ export interface TranslationPack {
   pillarTitle: string;
   pillarSubtitle: string;
   mentalHealthTitle: string;
+  mentalHealthDescription: string;
   businessTitle: string;
+  businessDescription: string;
+  seminarsEyebrow: string;
+  seminarsTitle: string;
+  teamHeading: string;
+  teamSubtitle: string;
+  ctaTitle: string;
+  ctaSubtitle: string;
   educationalDisclaimer: string;
   emergencyLabel: string;
   paymentNotice: string;
@@ -43,7 +51,18 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationPack> = {
     pillarSubtitle:
       '80% of Nsangiza Hub is dedicated to psychological support and mental wellbeing, paired with structured business development guidance.',
     mentalHealthTitle: 'Psychological Support & Mental Health',
+    mentalHealthDescription:
+      'Confidential counselling, psychological support, and practical wellbeing guidance from verified mental-health professionals across Rwanda.',
     businessTitle: 'Business Counselling & Development',
+    businessDescription:
+      'Structured business counselling, feasibility review, and growth planning for entrepreneurs and organisations.',
+    seminarsEyebrow: 'Seminars & Collective Classes',
+    seminarsTitle: 'Learn, reflect, and grow together',
+    teamHeading: 'Nsangiza Hub Team',
+    teamSubtitle: 'Meet the people behind Nsangiza Hub and our published specialists.',
+    ctaTitle: 'Take a grounded next step toward support and growth',
+    ctaSubtitle:
+      'Find the right professional, explore practical resources, or create an account to book a confidential session.',
     educationalDisclaimer:
       'Educational materials are for learning and awareness only and do not constitute clinical diagnosis, therapy, or medical treatment.',
     emergencyLabel: 'Rwanda Emergency Support',
@@ -72,7 +91,18 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationPack> = {
     pillarSubtitle:
       '80% ya Nsangiza Hub yibanda ku bufasha bwo mu mutwe n’imibereho myiza, ikunganirwa n’ubujyanama bw’iterambere ry’ubucuruzi.',
     mentalHealthTitle: 'Ubufasha mu Buzima bwo mu Mutwe',
+    mentalHealthDescription:
+      'Ubujyanama bw’ibanga, ubufasha bwo mu mutwe n’ubuyobozi bufatika bw’imibereho myiza bitangwa n’inzobere zemejwe mu Rwanda.',
     businessTitle: 'Ubujyanama n’Iterambere ry’Ubucuruzi',
+    businessDescription:
+      'Ubujyanama bw’ubucuruzi bwateguwe, isuzuma ry’ishingiro ry’umushinga n’igenamigambi ry’iterambere ku bashoramari n’ibigo.',
+    seminarsEyebrow: 'Inama n’amasomo rusange',
+    seminarsTitle: 'Kwiga, gutekereza no gukura hamwe',
+    teamHeading: 'Itsinda rya Nsangiza Hub',
+    teamSubtitle: 'Menya abakozi ba Nsangiza Hub n’inzobere zacu zatangajwe.',
+    ctaTitle: 'Tera intambwe iboneye y’ubufasha n’iterambere',
+    ctaSubtitle:
+      'Shaka inzobere ikwiye, soma amasomo afatika, cyangwa fungura konti ngo utegure ikiganiro cy’ibanga.',
     educationalDisclaimer:
       'Amasomo n’inkuru byigisha bigamije gutanga ubumenyi gusa; ntibisimbura isuzuma cyangwa ubuvuzi bw’inzobere.',
     emergencyLabel: 'Ubutabazi bwihuse mu Rwanda',
@@ -101,7 +131,18 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationPack> = {
     pillarSubtitle:
       '80 % de Nsangiza Hub est dédié au soutien psychologique et au bien-être mental, aux côtés d’un accompagnement entrepreneurial structuré.',
     mentalHealthTitle: 'Soutien Psychologique & Santé Mentale',
+    mentalHealthDescription:
+      'Écoute confidentielle, soutien psychologique et conseils pratiques en bien-être dispensés par des professionnels de la santé mentale vérifiés au Rwanda.',
     businessTitle: 'Conseil & Développement d’Entreprise',
+    businessDescription:
+      'Conseil structuré en entreprise, analyse de faisabilité et planification de croissance pour entrepreneurs et organisations.',
+    seminarsEyebrow: 'Séminaires & ateliers collectifs',
+    seminarsTitle: 'Apprendre, réfléchir et grandir ensemble',
+    teamHeading: 'Équipe Nsangiza Hub',
+    teamSubtitle: 'Découvrez l’équipe Nsangiza Hub et nos spécialistes publiés.',
+    ctaTitle: 'Faites un pas concret vers le soutien et la croissance',
+    ctaSubtitle:
+      'Trouvez le bon professionnel, explorez des ressources pratiques ou créez un compte pour réserver une séance confidentielle.',
     educationalDisclaimer:
       'Les contenus éducatifs sont uniquement informatifs et ne remplacent ni un diagnostic clinique ni un traitement médical.',
     emergencyLabel: 'Urgences au Rwanda',

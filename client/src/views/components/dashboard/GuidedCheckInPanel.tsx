@@ -139,7 +139,7 @@ export function GuidedCheckInPanel({
           Guided Wellbeing Check-In
         </h2>
         <p className="mt-2 text-[13px] text-[#4a5e48]">
-          Check-in questions are being refreshed right now. Please try again shortly.
+          No check-in questions have been published yet. Please check back soon.
         </p>
       </div>
     );
@@ -248,9 +248,9 @@ export function GuidedCheckInPanel({
                   Immediate Rwanda Support Lines
                 </p>
                 <p className="mt-1 text-[12.5px] leading-[1.5] text-rose-800">
-                  You don’t have to carry this alone. Call <strong>114</strong> (RBC
-                  Mental Health Hotline), <strong>112</strong> (Police Emergency), or{' '}
-                  <strong>912</strong> (SAMU) anytime.
+                  You don’t have to carry this alone. Open the emergency contacts
+                  below for published support lines, or contact local emergency
+                  services right away if you are in immediate danger.
                 </p>
                 <button
                   type="button"

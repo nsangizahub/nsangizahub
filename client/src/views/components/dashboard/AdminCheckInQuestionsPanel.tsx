@@ -3,7 +3,6 @@ import {
   CheckCircle2,
   Pencil,
   Plus,
-  RotateCcw,
   ShieldCheck,
   Trash2,
   X,
@@ -19,7 +18,6 @@ interface AdminCheckInQuestionsPanelProps {
   questions: CheckInQuestion[];
   onSaveQuestion: (question: CheckInQuestion) => void;
   onDeleteQuestion: (id: string) => void;
-  onResetQuestions: () => void;
 }
 
 const DEFAULT_NEW_OPTIONS = (): CheckInOption[] => [
@@ -33,7 +31,6 @@ export function AdminCheckInQuestionsPanel({
   questions,
   onSaveQuestion,
   onDeleteQuestion,
-  onResetQuestions,
 }: AdminCheckInQuestionsPanelProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [domain, setDomain] = useState<CheckInDomain>('Emotional Balance');
@@ -42,7 +39,6 @@ export function AdminCheckInQuestionsPanel({
   const [options, setOptions] = useState<CheckInOption[]>(DEFAULT_NEW_OPTIONS);
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [confirmReset, setConfirmReset] = useState(false);
 
   const resetForm = () => {
     setEditingId(null);
@@ -126,37 +122,6 @@ export function AdminCheckInQuestionsPanel({
             are never visible to administrators.
           </span>
         </p>
-        {confirmReset ? (
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                onResetQuestions();
-                resetForm();
-                setConfirmReset(false);
-              }}
-              className="cursor-pointer rounded-[6px] bg-rose-600 px-3 py-1.5 text-[12px] font-medium text-white"
-            >
-              Confirm Reset
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirmReset(false)}
-              className="cursor-pointer rounded-[6px] border border-[#cfe2ce] bg-white px-3 py-1.5 text-[12px] text-[#4a5e48]"
-            >
-              Cancel
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setConfirmReset(true)}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-[6px] border border-[#cfe2ce] bg-white px-3 py-1.5 text-[12px] font-medium text-[#173812] hover:bg-[#e8f8e8]"
-          >
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            Reset to Defaults
-          </button>
-        )}
       </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">

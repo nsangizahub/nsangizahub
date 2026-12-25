@@ -37,13 +37,13 @@ export default defineConfig(() => {
     server: {
       port: 3000,
       proxy: {
-        // Forward API and WebSocket traffic to the Express server during development
+        // Forward API and WebSocket traffic to the Render API
         '/api': {
-          target: process.env.VITE_DEV_API_TARGET || 'http://localhost:5000',
+          target: process.env.VITE_DEV_API_TARGET || 'https://hub-jn4e.onrender.com',
           changeOrigin: true,
         },
         '/ws': {
-          target: process.env.VITE_DEV_WS_TARGET || 'ws://localhost:5000',
+          target: process.env.VITE_DEV_WS_TARGET || 'wss://hub-jn4e.onrender.com',
           ws: true,
         },
       },

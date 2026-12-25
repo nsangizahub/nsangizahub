@@ -17,7 +17,6 @@ import {
 } from 'lucide-react';
 import {
   CONSULTATION_LABELS,
-  EMERGENCY_CONTACTS,
   LANGUAGE_LABELS,
   type ConsultationType,
   type EducationalResource,
@@ -724,7 +723,7 @@ export function ResourceReaderModal({
 }
 
 export function EmergencyModal({
-  contacts = EMERGENCY_CONTACTS,
+  contacts = [],
   onClose,
 }: {
   contacts?: EmergencyContact[];
@@ -743,25 +742,35 @@ export function EmergencyModal({
           away.
         </p>
         <div className="mt-6 space-y-3">
-          {contacts.map((contact) => (
-            <div
-              key={contact.id}
-              className="flex items-center justify-between gap-4 rounded-[8px] border border-[#dcebdd] bg-[#f4fbf3] p-4"
-            >
-              <div>
-                <p className="font-semibold text-[#0d210b]">{contact.label}</p>
-                <p className="mt-0.5 text-[13px] text-[#4a5e48]">{contact.detail}</p>
-              </div>
-              <span className="shrink-0 text-[22px] font-semibold tabular-nums text-[#173812]">
-                {contact.number}
-              </span>
+          {contacts.length === 0 ? (
+            <div className="rounded-[8px] border border-dashed border-[#cfe2ce] bg-[#f4fbf3] p-4 text-[13.5px] leading-[1.6] text-[#3a4f38]">
+              No emergency contacts have been published yet. If you or someone
+              nearby is in immediate danger, contact local emergency services right
+              away.
             </div>
-          ))}
+          ) : (
+            contacts.map((contact) => (
+              <div
+                key={contact.id}
+                className="flex items-center justify-between gap-4 rounded-[8px] border border-[#dcebdd] bg-[#f4fbf3] p-4"
+              >
+                <div>
+                  <p className="font-semibold text-[#0d210b]">{contact.label}</p>
+                  <p className="mt-0.5 text-[13px] text-[#4a5e48]">{contact.detail}</p>
+                </div>
+                <span className="shrink-0 text-[22px] font-semibold tabular-nums text-[#173812]">
+                  {contact.number}
+                </span>
+              </div>
+            ))
+          )}
         </div>
-        <div className="mt-6 flex items-center gap-2 text-[13px] text-[#4a5e48]">
-          <CheckCircle2 className="h-4 w-4 text-[#5db14d]" aria-hidden="true" />
-          Toll-free emergency support available nationwide across Rwanda.
-        </div>
+        {contacts.length > 0 && (
+          <div className="mt-6 flex items-center gap-2 text-[13px] text-[#4a5e48]">
+            <CheckCircle2 className="h-4 w-4 text-[#5db14d]" aria-hidden="true" />
+            Toll-free emergency support available nationwide across Rwanda.
+          </div>
+        )}
       </div>
     </ModalShell>
   );

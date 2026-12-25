@@ -22,17 +22,20 @@ const INPUT_CLASS =
 export function AuthModal({
   initialMode = 'login',
   variant = 'standard',
+  superAdminRegistrationOpen = true,
   onClose,
   onAuthenticated,
   onOpenLegalPage,
 }: {
   initialMode?: 'login' | 'register';
   variant?: 'standard' | 'superadmin';
+  superAdminRegistrationOpen?: boolean;
   onClose: () => void;
   onAuthenticated: (session: UserSession, isNewRegistration: boolean) => void;
   onOpenLegalPage?: (page: 'privacy' | 'terms') => void;
 }) {
   const isSuperAdminEntry = variant === 'superadmin';
+  const canRegisterSuperAdmin = !isSuperAdminEntry || superAdminRegistrationOpen;
   const [mode, setMode] = useState<'login' | 'register'>(initialMode);
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -52,13 +55,16 @@ export function AuthModal({
   const [preferredLanguage, setPreferredLanguage] = useState<LanguageCode>('en');
   const [regPassword, setRegPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [setupKey, setSetupKey] = useState('');
 
   useEffect(() => {
-    setMode(initialMode);
+    setMode(
+      initialMode === 'register' && variant === 'superadmin' && !superAdminRegistrationOpen
+        ? 'login'
+        : initialMode
+    );
     setServerError(null);
     setFieldErrors({});
-  }, [initialMode, variant]);
+  }, [initialMode, variant, superAdminRegistrationOpen]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -123,7 +129,6 @@ export function AuthModal({
           fullName,
           email: regEmail,
           password: regPassword,
-          setupKey: setupKey.trim() || undefined,
         });
         onAuthenticated(user, true);
       } catch (err) {
@@ -169,6 +174,7 @@ export function AuthModal({
   };
 
   const switchMode = (next: 'login' | 'register') => {
+    if (next === 'register' && !canRegisterSuperAdmin) return;
     setMode(next);
     setServerError(null);
     setFieldErrors({});
@@ -222,7 +228,7 @@ export function AuthModal({
               {isSuperAdminEntry
                 ? mode === 'login'
                   ? 'Reserved for the Nsangiza Hub Super Administrator'
-                  : 'Create the platform Super Administrator account'
+                  : 'Create a platform Super Administrator account'
                 : mode === 'login'
                   ? 'Welcome back to Nsangiza Hub'
                   : 'Join Nsangiza Hub in Rwanda'}
@@ -257,11 +263,19 @@ export function AuthModal({
               type="button"
               role="tab"
               aria-selected={mode === 'register'}
+              disabled={!canRegisterSuperAdmin}
+              title={
+                !canRegisterSuperAdmin
+                  ? 'Super Admin registration is currently disabled.'
+                  : undefined
+              }
               onClick={() => switchMode('register')}
-              className={`h-[38px] cursor-pointer rounded-[8px] text-[13.5px] font-medium transition-all ${
+              className={`h-[38px] rounded-[8px] text-[13.5px] font-medium transition-all ${
                 mode === 'register'
                   ? 'bg-white text-[#173812] shadow-sm'
                   : 'text-[#556b53] hover:text-[#173812]'
+              } ${
+                canRegisterSuperAdmin ? 'cursor-pointer' : 'cursor-not-allowed opacity-45'
               }`}
             >
               Register
@@ -360,16 +374,23 @@ export function AuthModal({
                     : 'Sign In'}
               </button>
 
-              <p className="text-center text-[13px] text-[#556b53]">
-                {isSuperAdminEntry ? 'Need to register a Super Admin?' : 'New to Nsangiza Hub?'}{' '}
-                <button
-                  type="button"
-                  onClick={() => switchMode('register')}
-                  className="cursor-pointer font-semibold text-[#173812] hover:text-[#5db14d]"
-                >
-                  {isSuperAdminEntry ? 'Register Super Admin' : 'Create account'}
-                </button>
-              </p>
+              {isSuperAdminEntry && !superAdminRegistrationOpen ? (
+                <p className="rounded-[10px] border border-[#dcebdd] bg-[#f4fbf3] px-3.5 py-2.5 text-center text-[12.5px] leading-[1.5] text-[#3a4f38]">
+                  Super Admin registration is currently disabled. Ask an existing Super Admin
+                  to create your account from the Admin Console.
+                </p>
+              ) : (
+                <p className="text-center text-[13px] text-[#556b53]">
+                  {isSuperAdminEntry ? 'First-time platform setup?' : 'New to Nsangiza Hub?'}{' '}
+                  <button
+                    type="button"
+                    onClick={() => switchMode('register')}
+                    className="cursor-pointer font-semibold text-[#173812] hover:text-[#5db14d]"
+                  >
+                    {isSuperAdminEntry ? 'Register Super Admin' : 'Create account'}
+                  </button>
+                </p>
+              )}
 
               {!isSuperAdminEntry && (
                 <p className="text-center text-[12px] leading-[1.5] text-[#556b53]">
@@ -380,6 +401,10 @@ export function AuthModal({
             </form>
           ) : isSuperAdminEntry ? (
             <form onSubmit={handleRegister} noValidate className="mt-4 space-y-3">
+              <p className="rounded-[8px] border border-[#dcebdd] bg-[#f4fbf3] px-3.5 py-2.5 text-[12px] leading-[1.5] text-[#3a4f38]">
+                Super Admin registration is currently open. An existing Super Admin can close
+                or reopen it from the Admin Console → Users.
+              </p>
               <div>
                 <label
                   htmlFor="sa-fullname"
@@ -482,31 +507,6 @@ export function AuthModal({
                     </p>
                   )}
                 </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="sa-setupkey"
-                  className="block text-[12.5px] font-medium text-[#173812]"
-                >
-                  Setup key <span className="font-normal text-[#556b53]">(if configured by the server)</span>
-                </label>
-                <input
-                  id="sa-setupkey"
-                  type="password"
-                  autoComplete="off"
-                  value={setupKey}
-                  onChange={(e) => {
-                    setSetupKey(e.target.value);
-                    setFieldErrors((p) => ({ ...p, setupKey: '' }));
-                    setServerError(null);
-                  }}
-                  placeholder="SUPER_ADMIN_SETUP_KEY"
-                  className="mt-1 h-[40px] w-full rounded-[10px] border border-[#d6e5d5] bg-white px-3.5 text-[13.5px] text-[#0d210b] placeholder:text-[#7f947e] transition-colors focus:border-[#5db14d] focus:outline-none focus:ring-2 focus:ring-[#5db14d]/15"
-                />
-                <p className="mt-1 text-[11px] leading-[1.45] text-[#556b53]">
-                  Leave blank when no Super Admin exists yet and no setup key is configured.
-                </p>
               </div>
 
               {serverError && (

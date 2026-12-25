@@ -8,6 +8,7 @@ import {
   Shield,
   Trash2,
   UserCheck,
+  UserPlus,
   UserX,
   X,
 } from 'lucide-react';
@@ -22,6 +23,8 @@ interface AdminUsersPanelProps {
   onAddUser: (input: Omit<ManagedUserRecord, 'id' | 'createdAt'>) => void;
   onUpdateUser: (id: string, patch: Partial<ManagedUserRecord>) => void;
   onDeleteUser: (id: string) => void;
+  superAdminRegistrationOpen: boolean;
+  onUpdateSuperAdminRegistration: (open: boolean) => void;
   onExportUsersPdf?: () => void;
 }
 
@@ -62,6 +65,8 @@ export function AdminUsersPanel({
   onAddUser,
   onUpdateUser,
   onDeleteUser,
+  superAdminRegistrationOpen,
+  onUpdateSuperAdminRegistration,
   onExportUsersPdf,
 }: AdminUsersPanelProps) {
   const [search, setSearch] = useState('');
@@ -173,6 +178,44 @@ export function AdminUsersPanel({
             Export Users PDF
           </button>
         )}
+      </div>
+
+      <div className="flex flex-col gap-4 rounded-[14px] border border-[#dfeee0] bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-3">
+          <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#e8f8e8] text-[#173812]">
+            <UserPlus className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <div>
+            <h2 className="text-[15px] font-semibold text-[#0d210b]">
+              Public Super Admin registration
+            </h2>
+            <p className="mt-0.5 text-[12.5px] leading-[1.5] text-[#4a5e48]">
+              {superAdminRegistrationOpen
+                ? 'Open. Anyone with the footer Admin link can register a Super Admin account.'
+                : 'Closed. Only an existing Super Admin can create new accounts from this panel.'}
+            </p>
+            <p className="mt-1 text-[11.5px] text-[#698067]">
+              Member and Professional registration always remain open. Only a Super Admin can
+              change this setting.
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={superAdminRegistrationOpen}
+          aria-label="Toggle public Super Admin registration"
+          onClick={() => onUpdateSuperAdminRegistration(!superAdminRegistrationOpen)}
+          className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full p-1 transition-colors ${
+            superAdminRegistrationOpen ? 'bg-[#173812]' : 'bg-[#cfdccd]'
+          }`}
+        >
+          <span
+            className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${
+              superAdminRegistrationOpen ? 'translate-x-5' : 'translate-x-0'
+            }`}
+          />
+        </button>
       </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">

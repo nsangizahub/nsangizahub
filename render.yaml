@@ -13,11 +13,11 @@ services:
       - key: SERVE_CLIENT
         value: "false"
       - key: SITE_URL
-        value: https://www.nsangizahub.rw
+        value: https://nsangizahub.rw
       - key: MONGODB_URI
         sync: false
       - key: CLIENT_ORIGINS
-        sync: false
+        value: https://nsangizahub.rw
       - key: JWT_ACCESS_SECRET
         generateValue: true
       - key: JWT_REFRESH_SECRET

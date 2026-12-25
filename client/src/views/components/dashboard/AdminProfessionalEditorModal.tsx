@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { CheckCircle2, X } from 'lucide-react';
 import {
-  DEFAULT_SITE_CONTENT,
   type ProfessionalProfile,
   type ServiceCategory,
 } from '../../../models/nsangizaModels';
@@ -82,7 +81,7 @@ export function AdminProfessionalEditorModal({
         qualifications: qualifications.trim() || 'Submitted for review',
         biography: biography.trim() || 'Profile managed by Nsangiza Hub administration.',
         categories,
-        imageUrl: imageUrl.trim() || DEFAULT_SITE_CONTENT.heroImageUrl,
+        imageUrl: imageUrl.trim(),
         active,
       },
       professional?.id

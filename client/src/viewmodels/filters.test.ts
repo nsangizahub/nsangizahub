@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { INITIAL_PROFESSIONALS } from '../models/nsangizaModels';
+import {
+  CHECKIN_DOMAINS,
+  type CheckInQuestion,
+  type EmergencyContact,
+  type ManagedUserRecord,
+  type ProfessionalProfile,
+} from '../models/nsangizaModels';
 import {
   appendUniqueMessage,
   buildBrandNotificationPayload,
@@ -30,8 +36,157 @@ import {
   verificationLabel,
 } from './filters';
 
+function makeProfessional(
+  overrides: Partial<ProfessionalProfile> & Pick<ProfessionalProfile, 'id'>
+): ProfessionalProfile {
+  return {
+    name: 'Test Professional',
+    title: 'Counselling Psychologist',
+    providerType: 'Counselling Psychologist',
+    categories: ['MENTAL_HEALTH'],
+    specialisations: ['Stress and anxiety'],
+    city: 'Kigali',
+    languages: ['en'],
+    consultationTypes: ['VIDEO'],
+    priceRwf: 25000,
+    yearsExperience: 5,
+    qualifications: 'MSc Clinical Psychology',
+    licenseNumber: 'RW-PSY-1000',
+    biography: 'Experienced professional supporting clients with practical and confidential care.',
+    availabilitySlots: ['Mon 09:00'],
+    mentalHealthVerification: 'NOT_SUBMITTED',
+    businessAssessmentStatus: 'NOT_SUBMITTED',
+    imageUrl: 'https://res.cloudinary.com/demo/image/upload/v1/prof.jpg',
+    isDemoPreview: false,
+    active: true,
+    ...overrides,
+  };
+}
+
+const professionalFixtures: ProfessionalProfile[] = [
+  makeProfessional({
+    id: 'prof-1',
+    name: 'Dr. Test One',
+    categories: ['MENTAL_HEALTH'],
+    city: 'Kigali',
+    languages: ['en', 'rw'],
+    consultationTypes: ['CHAT', 'VIDEO'],
+    priceRwf: 20000,
+    mentalHealthVerification: 'VERIFIED',
+    businessAssessmentStatus: 'NOT_SUBMITTED',
+  }),
+  makeProfessional({
+    id: 'prof-2',
+    name: 'Dr. Test Two',
+    categories: ['MENTAL_HEALTH'],
+    city: 'Huye',
+    languages: ['en'],
+    consultationTypes: ['AUDIO'],
+    priceRwf: 15000,
+    mentalHealthVerification: 'VERIFIED',
+    businessAssessmentStatus: 'NOT_SUBMITTED',
+  }),
+  makeProfessional({
+    id: 'prof-3',
+    name: 'Dr. Test Three',
+    categories: ['MENTAL_HEALTH'],
+    city: 'Musanze',
+    languages: ['fr'],
+    consultationTypes: ['IN_PERSON'],
+    priceRwf: 25000,
+    mentalHealthVerification: 'PENDING_REVIEW',
+    businessAssessmentStatus: 'NOT_SUBMITTED',
+  }),
+  makeProfessional({
+    id: 'prof-4',
+    name: 'Advisor Test Four',
+    categories: ['BUSINESS_ADVISORY'],
+    specialisations: ['Business planning'],
+    city: 'Kigali',
+    languages: ['en'],
+    consultationTypes: ['VIDEO'],
+    priceRwf: 50000,
+    mentalHealthVerification: 'NOT_SUBMITTED',
+    businessAssessmentStatus: 'VERIFIED',
+  }),
+  makeProfessional({
+    id: 'prof-5',
+    name: 'Dual Test Five',
+    categories: ['MENTAL_HEALTH', 'BUSINESS_ADVISORY'],
+    specialisations: ['Business planning', 'Stress and anxiety'],
+    city: 'Kigali',
+    languages: ['en', 'rw'],
+    consultationTypes: ['VIDEO'],
+    priceRwf: 28000,
+    mentalHealthVerification: 'PENDING_REVIEW',
+    businessAssessmentStatus: 'VERIFIED',
+  }),
+];
+
+const managedUserFixtures: ManagedUserRecord[] = [
+  {
+    id: 'u-admin',
+    name: 'Admin Fixture',
+    email: 'admin-fixture@example.rw',
+    phone: '+250788000001',
+    district: 'Kigali',
+    role: 'ADMIN',
+    status: 'ACTIVE',
+    createdAt: '2026-12-20',
+  },
+  {
+    id: 'u-prof',
+    name: 'Professional Fixture',
+    email: 'professional-fixture@example.rw',
+    phone: '+250788000002',
+    district: 'Kigali',
+    role: 'PROFESSIONAL',
+    status: 'ACTIVE',
+    linkedProfessionalId: 'prof-1',
+    createdAt: '2026-12-20',
+  },
+  {
+    id: 'u-user',
+    name: 'Member Fixture',
+    email: 'member-fixture@example.rw',
+    phone: '+250788000003',
+    district: 'Huye',
+    role: 'USER',
+    status: 'ACTIVE',
+    createdAt: '2026-12-20',
+  },
+];
+
+const emergencyContactFixtures: EmergencyContact[] = [
+  { id: 'em-1', label: 'Emergency One', number: '100', detail: 'Test emergency line one' },
+  { id: 'em-2', label: 'Emergency Two', number: '101', detail: 'Test emergency line two' },
+];
+
+const checkInQuestionFixtures: CheckInQuestion[] = CHECKIN_DOMAINS.map((domain, index) => ({
+  id: `cq-test-${index + 1}`,
+  domain,
+  prompt: `Test check-in prompt for ${domain}`,
+  active: true,
+  options: [
+    {
+      id: `cq-test-${index + 1}-opt-1`,
+      label: 'Not at all',
+      score: 1,
+      guidance: 'Take a gentle pause and reach out for support.',
+    },
+    { id: `cq-test-${index + 1}-opt-2`, label: 'Rarely', score: 2 },
+    { id: `cq-test-${index + 1}-opt-3`, label: 'Often', score: 3 },
+    {
+      id: `cq-test-${index + 1}-opt-4`,
+      label: 'Very often',
+      score: 4,
+      guidance: 'Keep nurturing this strength.',
+    },
+  ],
+}));
+
 test('filterProfessionals filters by category, city, language, consultation type, price, and verification', () => {
-  const mhKigali = filterProfessionals(INITIAL_PROFESSIONALS, {
+  const mhKigali = filterProfessionals(professionalFixtures, {
     search: '',
     category: 'MENTAL_HEALTH',
     city: 'Kigali',
@@ -43,7 +198,7 @@ test('filterProfessionals filters by category, city, language, consultation type
   assert.equal(mhKigali.length, 1);
   assert.equal(mhKigali[0].id, 'prof-1');
 
-  const bizVerified = filterProfessionals(INITIAL_PROFESSIONALS, {
+  const bizVerified = filterProfessionals(professionalFixtures, {
     search: '',
     category: 'BUSINESS_ADVISORY',
     city: 'ALL',
@@ -55,7 +210,7 @@ test('filterProfessionals filters by category, city, language, consultation type
   assert.equal(bizVerified.length, 2);
 
   // Dual-category professional (prof-5) is verified for BUSINESS_ADVISORY but NOT MENTAL_HEALTH
-  const prof5 = INITIAL_PROFESSIONALS.find((p) => p.id === 'prof-5')!;
+  const prof5 = professionalFixtures.find((p) => p.id === 'prof-5')!;
   assert.equal(isCategoryVerified(prof5, 'BUSINESS_ADVISORY'), true);
   assert.equal(isCategoryVerified(prof5, 'MENTAL_HEALTH'), false);
 });
@@ -131,7 +286,7 @@ test('buildIcsContent, buildReflectionSummary, and calculateVerificationCounts w
   assert.ok(summary.includes('Average mood: 4/5'));
   assert.ok(summary.includes('[Calm]'));
 
-  const counts = calculateVerificationCounts(INITIAL_PROFESSIONALS);
+  const counts = calculateVerificationCounts(professionalFixtures);
   assert.equal(counts.mentalHealthVerified, 2);
   assert.equal(counts.mentalHealthPending, 2);
   assert.equal(counts.businessVerified, 2);
@@ -361,7 +516,7 @@ test('client routes map public pages to clean paths on the canonical domain', as
   const { SITE_URL, pageFromPathname, pathForPage, absoluteSiteUrl } = await import(
     '../services/routes.ts'
   );
-  assert.equal(SITE_URL, 'https://www.nsangizahub.rw');
+  assert.equal(SITE_URL, 'https://nsangizahub.rw');
   assert.equal(pageFromPathname('/'), 'home');
   assert.equal(pageFromPathname('/about'), 'about');
   assert.equal(pageFromPathname('/services/'), 'services');
@@ -372,8 +527,8 @@ test('client routes map public pages to clean paths on the canonical domain', as
   assert.equal(pageFromPathname('/workspace'), 'workspace');
   assert.equal(pageFromPathname('/unknown-path'), 'home');
   assert.equal(pathForPage('directory'), '/directory');
-  assert.equal(absoluteSiteUrl('/directory'), 'https://www.nsangizahub.rw/directory');
-  assert.equal(absoluteSiteUrl('/'), 'https://www.nsangizahub.rw/');
+  assert.equal(absoluteSiteUrl('/directory'), 'https://nsangizahub.rw/directory');
+  assert.equal(absoluteSiteUrl('/'), 'https://nsangizahub.rw/');
 });
 
 test('optimizeCloudinaryUrl injects f_auto,q_auto transformations and ignores non-Cloudinary URLs', async () => {
@@ -391,7 +546,7 @@ test('optimizeCloudinaryUrl injects f_auto,q_auto transformations and ignores no
 });
 
 test('filterProfessionals hides suspended professionals while preserving active profiles', () => {
-  const suspended = INITIAL_PROFESSIONALS.map((p, idx) =>
+  const suspended = professionalFixtures.map((p, idx) =>
     idx === 0 ? { ...p, active: false } : p
   );
   const result = filterProfessionals(suspended, {
@@ -403,27 +558,54 @@ test('filterProfessionals hides suspended professionals while preserving active 
     maxPriceRwf: null,
     verifiedOnly: false,
   });
-  assert.equal(result.some((p) => p.id === INITIAL_PROFESSIONALS[0].id), false);
-  assert.equal(result.length, INITIAL_PROFESSIONALS.length - 1);
+  assert.equal(result.some((p) => p.id === professionalFixtures[0].id), false);
+  assert.equal(result.length, professionalFixtures.length - 1);
 });
 
-test('INITIAL_MANAGED_USERS and DEFAULT_SITE_CONTENT are properly populated', async () => {
-  const { DEFAULT_SITE_CONTENT, INITIAL_MANAGED_USERS } = await import(
-    '../models/nsangizaModels.ts'
-  );
-  assert.equal(INITIAL_MANAGED_USERS.length, 3);
-  assert.equal(INITIAL_MANAGED_USERS.some((u) => u.role === 'ADMIN'), true);
-  assert.equal(INITIAL_MANAGED_USERS.some((u) => u.role === 'PROFESSIONAL'), true);
-  assert.equal(INITIAL_MANAGED_USERS.some((u) => u.role === 'USER'), true);
-  assert.ok(DEFAULT_SITE_CONTENT.heroTitle.length > 5);
-  assert.ok(DEFAULT_SITE_CONTENT.heroImageUrl.length > 0);
-  assert.ok(DEFAULT_SITE_CONTENT.contactEmail.includes('@'));
-  assert.ok(DEFAULT_SITE_CONTENT.workAddress.length > 5);
-  assert.ok(DEFAULT_SITE_CONTENT.legalLastUpdated.length > 4);
+test('production models expose official contact defaults and no bundled seed data', async () => {
+  const models = await import('../models/nsangizaModels.ts');
+  const empty = models.EMPTY_SITE_CONTENT;
+  assert.equal(empty.heroTitle, '');
+  assert.equal(empty.heroImageUrl, '');
+  assert.equal(empty.contactEmail, 'nsangizahub@gmail.com');
+  assert.equal(empty.contactPhone, '+250 794 040 120, +250 787 377 750');
+  assert.equal(empty.socialLinkedin, 'https://www.linkedin.com/company/nsangizahub');
+  assert.equal(empty.socialX, 'https://x.com/nsangizahub');
+  assert.equal(empty.socialInstagram, 'https://www.instagram.com/nsangizahub');
+  assert.equal(empty.socialFacebook, 'https://www.facebook.com/nsangizahub');
+  assert.deepEqual(models.parseContactPhones(empty.contactPhone), [
+    '+250 794 040 120',
+    '+250 787 377 750',
+  ]);
+  assert.equal(models.buildTelHref('+250 794 040 120'), 'tel:+250794040120');
+  assert.equal(empty.workAddress, '');
+  assert.equal(empty.legalLastUpdated, '');
+  assert.deepEqual(empty.aboutHighlights, []);
+
+  const removedSeedExports = [
+    'EMERGENCY_CONTACTS',
+    'INITIAL_PROFESSIONALS',
+    'INITIAL_RESOURCES',
+    'INITIAL_SEMINARS',
+    'INITIAL_BOOKS',
+    'INITIAL_APPOINTMENTS',
+    'INITIAL_CHECKINS',
+    'INITIAL_MESSAGES',
+    'INITIAL_PAYMENTS',
+    'INITIAL_AUDIT_LOGS',
+    'INITIAL_MANAGED_USERS',
+    'DEFAULT_SITE_CONTENT',
+    'DEFAULT_PRIVACY_SECTIONS',
+    'DEFAULT_TERMS_SECTIONS',
+    'DEFAULT_CHECKIN_QUESTIONS',
+  ];
+  for (const name of removedSeedExports) {
+    assert.equal(name in models, false, `${name} should not be bundled in production models`);
+  }
 });
 
 test('evaluateProfessionalEligibility detects missing license and credential documents', () => {
-  const prof1 = INITIAL_PROFESSIONALS.find((p) => p.id === 'prof-1')!;
+  const prof1 = professionalFixtures.find((p) => p.id === 'prof-1')!;
   const incomplete = evaluateProfessionalEligibility({
     ...prof1,
     licenseNumber: '',
@@ -479,49 +661,12 @@ test('canAdminApproveCategory blocks approval until every document in category i
   assert.equal(bizUnchecked.totalDocs, 1);
 });
 
-test('DEFAULT_PRIVACY_SECTIONS, DEFAULT_TERMS_SECTIONS, and About/Services site content defaults are complete', async () => {
-  const {
-    DEFAULT_PRIVACY_SECTIONS,
-    DEFAULT_TERMS_SECTIONS,
-    DEFAULT_SITE_CONTENT,
-    EMERGENCY_CONTACTS,
-  } = await import('../models/nsangizaModels.ts');
-
-  assert.ok(DEFAULT_PRIVACY_SECTIONS.length >= 6);
-  assert.ok(DEFAULT_TERMS_SECTIONS.length >= 6);
-  assert.equal(
-    new Set(DEFAULT_PRIVACY_SECTIONS.map((s) => s.id)).size,
-    DEFAULT_PRIVACY_SECTIONS.length
-  );
-  assert.equal(
-    new Set(DEFAULT_TERMS_SECTIONS.map((s) => s.id)).size,
-    DEFAULT_TERMS_SECTIONS.length
-  );
-  assert.ok(
-    DEFAULT_PRIVACY_SECTIONS.every(
-      (s) => s.title.trim() && ((s.paragraphs?.length ?? 0) > 0 || (s.items?.length ?? 0) > 0)
-    )
-  );
-  assert.ok(
-    DEFAULT_TERMS_SECTIONS.every(
-      (s) => s.title.trim() && ((s.paragraphs?.length ?? 0) > 0 || (s.items?.length ?? 0) > 0)
-    )
-  );
-  assert.ok(DEFAULT_SITE_CONTENT.aboutTitle.trim().length > 0);
-  assert.ok(DEFAULT_SITE_CONTENT.aboutHighlights.length >= 2);
-  assert.ok(DEFAULT_SITE_CONTENT.servicesTitle.trim().length > 0);
-  assert.ok(EMERGENCY_CONTACTS.length >= 2);
-});
-
 test('buildSystemReportSummary computes platform KPIs accurately and excludes unverified paid totals', async () => {
   const { buildSystemReportSummary } = await import('../services/platformReportsPdf.ts');
-  const { INITIAL_MANAGED_USERS, EMERGENCY_CONTACTS } = await import(
-    '../models/nsangizaModels.ts'
-  );
 
   const summary = buildSystemReportSummary({
     users: [
-      ...INITIAL_MANAGED_USERS,
+      ...managedUserFixtures,
       {
         id: 'u-susp',
         name: 'Paused Member',
@@ -533,7 +678,7 @@ test('buildSystemReportSummary computes platform KPIs accurately and excludes un
         createdAt: '2026-12-23',
       },
     ],
-    professionals: INITIAL_PROFESSIONALS,
+    professionals: professionalFixtures,
     staffProfiles: [
       {
         id: 'st-1',
@@ -557,7 +702,7 @@ test('buildSystemReportSummary computes platform KPIs accurately and excludes un
     seminars: [],
     resources: [],
     books: [],
-    emergencyContacts: EMERGENCY_CONTACTS,
+    emergencyContacts: emergencyContactFixtures,
     payments: [
       {
         id: 'p1',
@@ -607,7 +752,7 @@ test('buildSystemReportSummary computes platform KPIs accurately and excludes un
   assert.equal(summary.confirmedPaidCount, 1);
   assert.equal(summary.confirmedPaidRwf, 25000);
   assert.equal(summary.pendingPaymentsRwf, 15000);
-  assert.equal(summary.emergencyContactsCount, EMERGENCY_CONTACTS.length);
+  assert.equal(summary.emergencyContactsCount, emergencyContactFixtures.length);
 });
 
 test('shareLinks resolves absolute og:image URLs and builds shareable deep links', async () => {
@@ -635,11 +780,11 @@ test('shareLinks resolves absolute og:image URLs and builds shareable deep links
     resolveAbsoluteOgImage('data:image/jpeg;base64,abc123', origin),
     'https://nsangizahub.rw/og-image.jpg'
   );
-  // Default origin is the canonical www domain
-  assert.equal(resolveAbsoluteOgImage(''), 'https://www.nsangizahub.rw/og-image.jpg');
+  // Default origin is the canonical site domain
+  assert.equal(resolveAbsoluteOgImage(''), 'https://nsangizahub.rw/og-image.jpg');
   assert.equal(
     buildShareUrl('resource', 'res-1'),
-    'https://www.nsangizahub.rw/?resource=res-1'
+    'https://nsangizahub.rw/?resource=res-1'
   );
 
   const shareUrl = buildShareUrl('resource', 'res-1', origin);
@@ -650,25 +795,129 @@ test('shareLinks resolves absolute og:image URLs and builds shareable deep links
   assert.ok(social.twitter.includes('twitter.com'));
 });
 
-test('selectDynamicCheckInQuestions picks 5 varied domain-distinct questions per user/round', async () => {
-  const { DEFAULT_CHECKIN_QUESTIONS } = await import('../models/nsangizaModels.ts');
+test('language switcher metadata exposes all supported locales with short labels', async () => {
+  const { LANGUAGE_CODES, LANGUAGE_LABELS, LANGUAGE_SHORT_LABELS } = await import(
+    '../models/nsangizaModels.ts'
+  );
+  const { OG_LOCALES, alternateOpenGraphLocales, openGraphLocale } = await import(
+    '../services/shareLinks.ts'
+  );
 
+  assert.deepEqual(LANGUAGE_CODES, ['en', 'rw', 'fr']);
+  for (const code of LANGUAGE_CODES) {
+    assert.ok(LANGUAGE_LABELS[code]);
+    assert.ok(LANGUAGE_SHORT_LABELS[code]);
+    assert.equal(openGraphLocale(code), OG_LOCALES[code]);
+  }
+  assert.equal(openGraphLocale('rw'), 'rw_RW');
+  assert.deepEqual(alternateOpenGraphLocales('rw'), ['en_RW', 'fr_RW']);
+  assert.deepEqual(alternateOpenGraphLocales('fr'), ['en_RW', 'rw_RW']);
+});
+
+test('page structured data builds WebPage and BreadcrumbList graphs for indexable public routes', async () => {
+  const { INDEXABLE_ROBOTS, NOINDEX_ROBOTS, buildPageStructuredData } = await import(
+    '../services/seo.ts'
+  );
+
+  const directorySchema = buildPageStructuredData({
+    pageId: 'directory',
+    title: 'Find Verified Professionals in Rwanda | Nsangiza Hub',
+    description: 'Browse verified professionals across Rwanda.',
+    url: 'https://nsangizahub.rw/directory',
+    language: 'rw',
+  });
+  if (!directorySchema) throw new Error('Expected directory structured data');
+  const graph = directorySchema['@graph'];
+  const webPage = graph.find((node) => node['@type'] === 'CollectionPage');
+  const breadcrumb = graph.find((node) => node['@type'] === 'BreadcrumbList');
+  if (!webPage || !breadcrumb) throw new Error('Expected WebPage and BreadcrumbList nodes');
+
+  assert.equal(webPage['@id'], 'https://nsangizahub.rw/directory#webpage');
+  assert.equal(webPage.url, 'https://nsangizahub.rw/directory');
+  assert.equal(webPage.inLanguage, 'rw');
+  assert.deepEqual(webPage.isPartOf, { '@id': 'https://nsangizahub.rw/#website' });
+
+  const breadcrumbItems = breadcrumb.itemListElement as { name: string; item: string }[];
+  assert.deepEqual(
+    breadcrumbItems.map((item) => [item.name, item.item]),
+    [
+      ['Home', 'https://nsangizahub.rw/'],
+      ['Find a Professional', 'https://nsangizahub.rw/directory'],
+    ]
+  );
+
+  const homeSchema = buildPageStructuredData({
+    pageId: 'home',
+    title: 'Nsangiza Hub – Mental Health & Business Care Rwanda',
+    description: 'Support across Rwanda.',
+    url: 'https://nsangizahub.rw/',
+  });
+  if (!homeSchema) throw new Error('Expected home structured data');
+  const homeBreadcrumb = homeSchema['@graph'].find(
+    (node) => node['@type'] === 'BreadcrumbList'
+  );
+  if (!homeBreadcrumb) throw new Error('Expected home breadcrumb');
+  assert.equal((homeBreadcrumb.itemListElement as unknown[]).length, 1);
+
+  assert.equal(
+    buildPageStructuredData({
+      pageId: 'workspace',
+      title: 'Workspace | Nsangiza Hub',
+      description: 'Private workspace.',
+      url: 'https://nsangizahub.rw/workspace',
+    }),
+    null
+  );
+  assert.ok(INDEXABLE_ROBOTS.includes('max-image-preview:large'));
+  assert.equal(NOINDEX_ROBOTS, 'noindex, nofollow');
+});
+
+test('public sitemap covers every indexable top-level page and robots blocks private areas', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { PAGE_SEO } = await import('../services/seo.ts');
+  const { PAGE_PATHS } = await import('../services/routes.ts');
+
+  const sitemap = readFileSync(new URL('../../public/sitemap.xml', import.meta.url), 'utf8');
+  const robots = readFileSync(new URL('../../public/robots.txt', import.meta.url), 'utf8');
+  const indexablePages = (Object.keys(PAGE_SEO) as (keyof typeof PAGE_SEO)[]).filter(
+    (page) => PAGE_SEO[page].indexable
+  );
+
+  assert.equal(indexablePages.length, 7);
+  for (const page of indexablePages) {
+    assert.ok(
+      sitemap.includes(`<loc>https://nsangizahub.rw${PAGE_PATHS[page]}</loc>`),
+      `Missing sitemap entry for ${page}`
+    );
+  }
+  for (const entry of sitemap.split('<url>').slice(1)) {
+    assert.ok(entry.includes('<lastmod>2026-12-26</lastmod>'));
+  }
+  assert.equal(sitemap.includes('/workspace'), false);
+  assert.equal(sitemap.includes('/admin'), false);
+  assert.ok(robots.includes('Disallow: /workspace'));
+  assert.ok(robots.includes('Disallow: /api/'));
+  assert.ok(robots.includes('Disallow: /admin'));
+  assert.ok(robots.includes('Sitemap: https://nsangizahub.rw/sitemap.xml'));
+});
+
+test('selectDynamicCheckInQuestions picks 5 varied domain-distinct questions per user/round', async () => {
   const userASet = selectDynamicCheckInQuestions(
-    DEFAULT_CHECKIN_QUESTIONS,
+    checkInQuestionFixtures,
     'user-alpha',
     0,
     5,
     '2026-12-25'
   );
   const userARound2 = selectDynamicCheckInQuestions(
-    DEFAULT_CHECKIN_QUESTIONS,
+    checkInQuestionFixtures,
     'user-alpha',
     1,
     5,
     '2026-12-25'
   );
   const userBSet = selectDynamicCheckInQuestions(
-    DEFAULT_CHECKIN_QUESTIONS,
+    checkInQuestionFixtures,
     'user-beta',
     0,
     5,
@@ -681,7 +930,7 @@ test('selectDynamicCheckInQuestions picks 5 varied domain-distinct questions per
 
   // Deterministic for same seed/round/date
   const userARepeat = selectDynamicCheckInQuestions(
-    DEFAULT_CHECKIN_QUESTIONS,
+    checkInQuestionFixtures,
     'user-alpha',
     0,
     5,
@@ -703,13 +952,12 @@ test('selectDynamicCheckInQuestions picks 5 varied domain-distinct questions per
   );
 
   // Gracefully handles banks with fewer than 5 active questions
-  const smallBank = DEFAULT_CHECKIN_QUESTIONS.slice(0, 3);
+  const smallBank = checkInQuestionFixtures.slice(0, 3);
   assert.equal(selectDynamicCheckInQuestions(smallBank, 'u1', 0, 5, '2026-12-25').length, 3);
 });
 
 test('evaluateCheckInResult computes accurate score, tier, domain order, and high-strain alert', async () => {
-  const { DEFAULT_CHECKIN_QUESTIONS } = await import('../models/nsangizaModels.ts');
-  const five = DEFAULT_CHECKIN_QUESTIONS.slice(0, 5);
+  const five = checkInQuestionFixtures.slice(0, 5);
 
   // All top answers (score 4) -> 100%, THRIVING, no emergency alert
   const bestAnswers: Record<string, string> = {};

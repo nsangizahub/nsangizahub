@@ -44,7 +44,7 @@ export function getAccessToken(): string | null {
 export function getApiBaseUrl(): string {
   const raw = (import.meta.env.VITE_API_URL as string | undefined) ?? '';
   const trimmed = raw.trim().replace(/\/+$/, '');
-  return trimmed || '/api';
+  return trimmed || 'https://hub-jn4e.onrender.com/api';
 }
 
 export function isBackendConfigured(): boolean {
@@ -244,7 +244,6 @@ export interface SuperAdminRegisterPayload {
   fullName: string;
   email: string;
   password: string;
-  setupKey?: string;
 }
 
 export interface BootstrapPayload {
@@ -258,6 +257,11 @@ export interface BootstrapPayload {
   privacySections: LegalSection[];
   termsSections: LegalSection[];
   checkInQuestions: CheckInQuestion[];
+  superAdminRegistrationOpen: boolean;
+}
+
+export interface PlatformSettingsPayload {
+  superAdminRegistrationOpen: boolean;
 }
 
 export interface DashboardPayload {
@@ -392,7 +396,6 @@ export const apiClient = {
         fullName: payload.fullName.trim(),
         email: payload.email.trim().toLowerCase(),
         password: payload.password,
-        setupKey: payload.setupKey?.trim() || undefined,
       },
     });
     setAccessToken(res.token ?? res.accessToken ?? null);
@@ -601,14 +604,16 @@ export const apiClient = {
   },
 
   // ---------- Admin (SUPER_ADMIN only) ----------
+  updatePlatformSettings: (superAdminRegistrationOpen: boolean) =>
+    apiRequest<PlatformSettingsPayload>('/admin/platform-settings', {
+      method: 'PATCH',
+      body: { superAdminRegistrationOpen },
+    }),
+
   saveSiteContent: (content: SiteContentConfig, label?: string) =>
     apiRequest<{ content: SiteContentConfig }>('/admin/site-content', {
       method: 'PUT',
       body: { content, label },
-    }),
-  resetSiteContent: () =>
-    apiRequest<{ content: SiteContentConfig }>('/admin/site-content/reset', {
-      method: 'POST',
     }),
 
   saveResource: (item: EducationalResource) =>
@@ -680,10 +685,6 @@ export const apiClient = {
       `/admin/checkin-questions/${encodeURIComponent(id)}`,
       { method: 'DELETE' }
     ),
-  resetCheckInQuestions: () =>
-    apiRequest<{ items: CheckInQuestion[] }>('/admin/checkin-questions/reset', {
-      method: 'POST',
-    }),
 
   savePaymentAdmin: (item: PaymentRecord) =>
     apiRequest<PaymentRecord>('/admin/payments', { method: 'POST', body: item }),

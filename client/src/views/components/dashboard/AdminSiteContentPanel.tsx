@@ -11,14 +11,12 @@ import {
   Pencil,
   PhoneCall,
   Plus,
-  RotateCcw,
   Scale,
   Trash2,
   Users,
   X,
 } from 'lucide-react';
 import {
-  DEFAULT_SITE_CONTENT,
   type BookItem,
   type CheckInQuestion,
   type EducationalResource,
@@ -41,7 +39,6 @@ interface AdminSiteContentPanelProps {
   termsSections: LegalSection[];
   checkInQuestions: CheckInQuestion[];
   onSaveSiteContent: (next: SiteContentConfig, sectionLabel?: string) => void;
-  onResetSiteContent: () => void;
   onSaveResource: (item: EducationalResource) => void;
   onDeleteResource: (id: string) => void;
   onSaveBook: (item: BookItem) => void;
@@ -52,7 +49,6 @@ interface AdminSiteContentPanelProps {
   onDeleteLegalSection: (docType: 'privacy' | 'terms', id: string) => void;
   onSaveCheckInQuestion: (question: CheckInQuestion) => void;
   onDeleteCheckInQuestion: (id: string) => void;
-  onResetCheckInQuestions: () => void;
   onOpenStaffDirectory?: () => void;
 }
 
@@ -76,7 +72,6 @@ export function AdminSiteContentPanel({
   termsSections,
   checkInQuestions,
   onSaveSiteContent,
-  onResetSiteContent,
   onSaveResource,
   onDeleteResource,
   onSaveBook,
@@ -87,12 +82,10 @@ export function AdminSiteContentPanel({
   onDeleteLegalSection,
   onSaveCheckInQuestion,
   onDeleteCheckInQuestion,
-  onResetCheckInQuestions,
   onOpenStaffDirectory,
 }: AdminSiteContentPanelProps) {
   const [cmsTab, setCmsTab] = useState<CmsTab>('sections');
   const [draft, setDraft] = useState<SiteContentConfig>(siteContent);
-  const [confirmReset, setConfirmReset] = useState(false);
   const [savedSectionKey, setSavedSectionKey] = useState<string | null>(null);
 
   // About highlights helper
@@ -274,7 +267,7 @@ export function AdminSiteContentPanel({
       }),
       excerpt: resExcerpt.trim() || resContent.trim().slice(0, 120),
       content: resContent.trim() || resExcerpt.trim(),
-      imageUrl: resImageUrl.trim() || DEFAULT_SITE_CONTENT.heroImageUrl,
+      imageUrl: resImageUrl.trim(),
       imageAlt: resTitle.trim(),
     });
     resetArticleForm();
@@ -316,7 +309,7 @@ export function AdminSiteContentPanel({
       pages: Math.max(1, Number(bookPages) || 100),
       priceRwf: Math.max(0, Number(bookPrice) || 0),
       summary: bookSummary.trim(),
-      imageUrl: bookImageUrl.trim() || DEFAULT_SITE_CONTENT.ctaImageUrl,
+      imageUrl: bookImageUrl.trim(),
       imageAlt: bookTitle.trim(),
     });
     resetBookForm();
@@ -630,41 +623,6 @@ export function AdminSiteContentPanel({
             <p className="text-[12.5px] text-[#4a5e48]">
               Each section above saves on its own so you never have to overwrite unrelated edits.
             </p>
-            <div className="flex items-center gap-2">
-              {confirmReset ? (
-                <>
-                  <span className="text-[12.5px] font-medium text-[#173812]">
-                    Restore default website copy?
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onResetSiteContent();
-                      setConfirmReset(false);
-                    }}
-                    className="cursor-pointer rounded-[6px] bg-rose-600 px-3 py-1.5 text-[12px] font-medium text-white"
-                  >
-                    Yes, Reset
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmReset(false)}
-                    className="cursor-pointer rounded-[6px] border border-[#cfe2ce] px-3 py-1.5 text-[12px] text-[#4a5e48]"
-                  >
-                    Cancel
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setConfirmReset(true)}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-[6px] border border-[#cfe2ce] px-3.5 py-2 text-[12.5px] font-medium text-[#324630] hover:bg-[#f4fbf3]"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                  Reset All Defaults
-                </button>
-              )}
-            </div>
           </div>
         </div>
       )}
@@ -774,7 +732,6 @@ export function AdminSiteContentPanel({
           questions={checkInQuestions}
           onSaveQuestion={onSaveCheckInQuestion}
           onDeleteQuestion={onDeleteCheckInQuestion}
-          onResetQuestions={onResetCheckInQuestions}
         />
       )}
 
@@ -793,19 +750,22 @@ export function AdminSiteContentPanel({
                 type="email"
                 value={draft.contactEmail}
                 onChange={(e) => updateField('contactEmail', e.target.value)}
-                placeholder="info@nsangizahub.rw"
+                placeholder="nsangizahub@gmail.com"
                 className="mt-1 h-[38px] w-full rounded-[6px] border border-[#cfe2ce] px-3 text-[13px]"
               />
             </label>
             <label className="block">
-              <span className="text-[12px] font-medium text-[#173812]">Phone Number</span>
+              <span className="text-[12px] font-medium text-[#173812]">Phone Number(s)</span>
               <input
                 type="text"
                 value={draft.contactPhone}
                 onChange={(e) => updateField('contactPhone', e.target.value)}
-                placeholder="+250 788 000 000"
+                placeholder="+250 794 040 120, +250 787 377 750"
                 className="mt-1 h-[38px] w-full rounded-[6px] border border-[#cfe2ce] px-3 text-[13px]"
               />
+              <span className="mt-1 block text-[11.5px] text-[#4a5e48]">
+                Separate multiple numbers with commas.
+              </span>
             </label>
             <label className="block">
               <span className="text-[12px] font-medium text-[#173812]">Work / Office Address</span>

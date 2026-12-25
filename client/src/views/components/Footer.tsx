@@ -4,16 +4,19 @@ import {
   CheckCircle2,
   Clock,
   Download,
-  ExternalLink,
   Loader2,
+  Lock,
   Mail,
   MapPin,
   Phone,
   PhoneCall,
 } from 'lucide-react';
 import {
-  DEFAULT_SITE_CONTENT,
+  EMPTY_SITE_CONTENT,
+  LANGUAGE_CODES,
   LANGUAGE_LABELS,
+  buildTelHref,
+  parseContactPhones,
   type LanguageCode,
   type PageId,
   type SiteContentConfig,
@@ -22,6 +25,7 @@ import { apiClient } from '../../services/apiClient';
 import type { TranslationPack } from '../../models/translations';
 import { validateEmailAddress } from '../../viewmodels/filters';
 import { NsangizaLogo } from './NsangizaLogo';
+import { SocialIconLinks } from './SocialLinks';
 
 interface FooterProps {
   activePage: PageId;
@@ -37,7 +41,6 @@ interface FooterProps {
     options?: { resourceTab?: 'articles' | 'seminars' | 'books' }
   ) => void;
   onOpenEmergency: () => void;
-  onOpenAuth: () => void;
   onOpenAdminAuth: () => void;
 }
 
@@ -45,29 +48,26 @@ export function Footer({
   activePage,
   language,
   t,
-  siteContent = DEFAULT_SITE_CONTENT,
+  siteContent = EMPTY_SITE_CONTENT,
   showScrollTop,
   isInstalled,
   onInstallApp,
   onChangeLanguage,
   onNavigate,
   onOpenEmergency,
-  onOpenAuth,
   onOpenAdminAuth,
 }: FooterProps) {
   const [email, setEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [subscribed, setSubscribed] = useState<string | null>(null);
-
-  const socialLinks = [
-    { label: 'LinkedIn', href: siteContent.socialLinkedin },
-    { label: 'X', href: siteContent.socialX },
-    { label: 'Instagram', href: siteContent.socialInstagram },
-    { label: 'Facebook', href: siteContent.socialFacebook },
-    { label: 'YouTube', href: siteContent.socialYoutube },
-    { label: 'TikTok', href: siteContent.socialTiktok },
-  ].filter((item) => item.href && item.href.trim().length > 0);
+  const contactPhones = parseContactPhones(siteContent.contactPhone);
+  const hasContactInfo = Boolean(
+    siteContent.contactEmail.trim() ||
+      contactPhones.length > 0 ||
+      siteContent.workAddress.trim() ||
+      siteContent.workingHours.trim()
+  );
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -111,47 +111,48 @@ export function Footer({
             </p>
 
             {/* Contact & Work Address */}
-            <div className="mt-6 grid max-w-[560px] grid-cols-1 gap-2.5 text-[13.5px] text-[#1f341d] sm:grid-cols-2">
-              <a
-                href={`mailto:${siteContent.contactEmail}`}
-                className="inline-flex items-center gap-2 hover:text-[#5db14d]"
-              >
-                <Mail className="h-4 w-4 shrink-0 text-[#5db14d]" aria-hidden="true" />
-                <span className="truncate">{siteContent.contactEmail}</span>
-              </a>
-              <a
-                href={`tel:${siteContent.contactPhone.replace(/\s+/g, '')}`}
-                className="inline-flex items-center gap-2 hover:text-[#5db14d]"
-              >
-                <Phone className="h-4 w-4 shrink-0 text-[#5db14d]" aria-hidden="true" />
-                <span>{siteContent.contactPhone}</span>
-              </a>
-              <p className="inline-flex items-start gap-2 sm:col-span-2">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#5db14d]" aria-hidden="true" />
-                <span>{siteContent.workAddress}</span>
-              </p>
-              <p className="inline-flex items-center gap-2 sm:col-span-2 text-[#3a4f38]">
-                <Clock className="h-4 w-4 shrink-0 text-[#5db14d]" aria-hidden="true" />
-                <span>{siteContent.workingHours}</span>
-              </p>
-            </div>
-
-            {socialLinks.length > 0 && (
-              <div className="mt-5 flex flex-wrap items-center gap-2">
-                {socialLinks.map((social) => (
-                  <a
-                    key={social.label}
-                    href={social.href}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 rounded-[6px] border border-[#cfe5cd] bg-white/85 px-3 py-1.5 text-[12px] font-medium text-[#173812] transition-colors hover:border-[#5db14d] hover:bg-white hover:text-[#5db14d]"
-                  >
-                    {social.label}
-                    <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
-                  </a>
-                ))}
+            {hasContactInfo && (
+              <div className="mt-6 max-w-[560px]">
+                <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#173812]">
+                  Contact Nsangiza Hub
+                </p>
+                <div className="mt-2.5 grid grid-cols-1 gap-2.5 text-[13.5px] text-[#1f341d] sm:grid-cols-2">
+                  {siteContent.contactEmail.trim() && (
+                    <a
+                      href={`mailto:${siteContent.contactEmail}`}
+                      className="inline-flex items-center gap-2 hover:text-[#5db14d]"
+                    >
+                      <Mail className="h-4 w-4 shrink-0 text-[#5db14d]" aria-hidden="true" />
+                      <span className="truncate">{siteContent.contactEmail}</span>
+                    </a>
+                  )}
+                  {contactPhones.map((phone) => (
+                    <a
+                      key={phone}
+                      href={buildTelHref(phone)}
+                      className="inline-flex items-center gap-2 hover:text-[#5db14d]"
+                    >
+                      <Phone className="h-4 w-4 shrink-0 text-[#5db14d]" aria-hidden="true" />
+                      <span>{phone}</span>
+                    </a>
+                  ))}
+                  {siteContent.workAddress.trim() && (
+                    <p className="inline-flex items-start gap-2 sm:col-span-2">
+                      <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#5db14d]" aria-hidden="true" />
+                      <span>{siteContent.workAddress}</span>
+                    </p>
+                  )}
+                  {siteContent.workingHours.trim() && (
+                    <p className="inline-flex items-center gap-2 sm:col-span-2 text-[#3a4f38]">
+                      <Clock className="h-4 w-4 shrink-0 text-[#5db14d]" aria-hidden="true" />
+                      <span>{siteContent.workingHours}</span>
+                    </p>
+                  )}
+                </div>
               </div>
             )}
+
+            <SocialIconLinks siteContent={siteContent} className="mt-5" />
 
             <nav
               aria-label="Footer"
@@ -193,13 +194,6 @@ export function Footer({
               >
                 Books
               </button>
-              <button
-                type="button"
-                onClick={onOpenAuth}
-                className="cursor-pointer whitespace-nowrap text-[#1f341d] hover:text-[#5db14d]"
-              >
-                Role Portals
-              </button>
             </nav>
 
             <div className="mt-7 flex flex-wrap items-center gap-4">
@@ -209,7 +203,7 @@ export function Footer({
                 aria-label="Choose language"
                 className="inline-flex items-center gap-1 rounded-[6px] bg-white/80 p-1"
               >
-                {(['en', 'rw', 'fr'] as LanguageCode[]).map((code) => (
+                {LANGUAGE_CODES.map((code) => (
                   <button
                     key={code}
                     type="button"
@@ -360,10 +354,11 @@ export function Footer({
             <button
               type="button"
               onClick={onOpenAdminAuth}
-              className="cursor-pointer text-[#425740] transition-colors hover:text-[#173812]"
+              title="Admin sign in"
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#425740] transition-colors hover:bg-white/70 hover:text-[#173812]"
               aria-label="Admin sign in"
             >
-              Admin
+              <Lock className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         </div>

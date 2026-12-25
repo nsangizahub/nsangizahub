@@ -7,8 +7,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import {
-  DEFAULT_SITE_CONTENT,
-  EMERGENCY_CONTACTS,
+  EMPTY_SITE_CONTENT,
   NSANGIZA_ASSETS,
   type EmergencyContact,
   type PageId,
@@ -41,9 +40,11 @@ function SlantedSubHero({
             <h1 className="animate-hero-enter text-[clamp(2.4rem,4.5vw,3.8rem)] font-normal leading-[1.1] tracking-[-0.02em] text-[#0d210b]">
               {title}
             </h1>
-            <p className="animate-hero-enter-delay-1 mt-4 max-w-[490px] text-[17px] leading-[1.65] text-[#283e26] sm:text-[19px]">
-              {subtitle}
-            </p>
+            {subtitle && (
+              <p className="animate-hero-enter-delay-1 mt-4 max-w-[490px] text-[17px] leading-[1.65] text-[#283e26] sm:text-[19px]">
+                {subtitle}
+              </p>
+            )}
           </div>
           <div
             aria-hidden="true"
@@ -66,8 +67,8 @@ function SlantedSubHero({
 
 export function AboutView({
   t,
-  siteContent = DEFAULT_SITE_CONTENT,
-  emergencyContacts = EMERGENCY_CONTACTS,
+  siteContent = EMPTY_SITE_CONTENT,
+  emergencyContacts = [],
   onNavigate,
 }: {
   t: TranslationPack;
@@ -78,7 +79,7 @@ export function AboutView({
   return (
     <div>
       <SlantedSubHero
-        title={siteContent.aboutTitle}
+        title={siteContent.aboutTitle || 'About Nsangiza Hub'}
         subtitle={siteContent.aboutSubtitle}
         imageSrc={siteContent.heroImageUrl || NSANGIZA_ASSETS.heroCounselor}
         imageAlt="Counselling specialist at Nsangiza Hub"
@@ -87,20 +88,26 @@ export function AboutView({
       <section className="mx-auto max-w-[1140px] px-5 py-20 sm:px-8 lg:py-24">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
           <Reveal variant="fade-right" className="lg:col-span-7">
-            <h2 className="text-[32px] font-normal text-[#0d210b]">
-              {siteContent.aboutHeading}
-            </h2>
-            <p className="mt-4 text-[16px] leading-[1.75] text-[#3a4f38]">
-              {siteContent.aboutBody}
-            </p>
-            <ul className="mt-6 space-y-3 text-[15px] text-[#283e26]">
-              {(siteContent.aboutHighlights ?? []).map((line) => (
-                <li key={line} className="flex items-start gap-2.5">
-                  <Check className="mt-1 h-4 w-4 shrink-0 text-[#5db14d]" aria-hidden="true" />
-                  <span>{line}</span>
-                </li>
-              ))}
-            </ul>
+            {siteContent.aboutHeading && (
+              <h2 className="text-[32px] font-normal text-[#0d210b]">
+                {siteContent.aboutHeading}
+              </h2>
+            )}
+            {siteContent.aboutBody && (
+              <p className="mt-4 text-[16px] leading-[1.75] text-[#3a4f38]">
+                {siteContent.aboutBody}
+              </p>
+            )}
+            {(siteContent.aboutHighlights ?? []).length > 0 && (
+              <ul className="mt-6 space-y-3 text-[15px] text-[#283e26]">
+                {(siteContent.aboutHighlights ?? []).map((line) => (
+                  <li key={line} className="flex items-start gap-2.5">
+                    <Check className="mt-1 h-4 w-4 shrink-0 text-[#5db14d]" aria-hidden="true" />
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
             <div className="mt-8 flex flex-wrap gap-4">
               <button
                 type="button"
@@ -129,22 +136,29 @@ export function AboutView({
                 In an urgent safety or medical crisis, reach national emergency
                 lines directly:
               </p>
-              <div className="mt-5 space-y-4">
-                {emergencyContacts.map((c) => (
-                  <div
-                    key={c.id}
-                    className="flex items-center justify-between border-b border-[#dcebdb] pb-3 last:border-0"
-                  >
-                    <div>
-                      <p className="font-medium text-[#0d210b]">{c.label}</p>
-                      <p className="text-[12px] text-[#4a5e48]">{c.detail}</p>
+              {emergencyContacts.length === 0 ? (
+                <p className="mt-5 text-[14px] leading-[1.6] text-[#4a5e48]">
+                  Emergency contacts have not been published yet. If you are in
+                  immediate danger, contact local emergency services directly.
+                </p>
+              ) : (
+                <div className="mt-5 space-y-4">
+                  {emergencyContacts.map((c) => (
+                    <div
+                      key={c.id}
+                      className="flex items-center justify-between border-b border-[#dcebdb] pb-3 last:border-0"
+                    >
+                      <div>
+                        <p className="font-medium text-[#0d210b]">{c.label}</p>
+                        <p className="text-[12px] text-[#4a5e48]">{c.detail}</p>
+                      </div>
+                      <span className="text-[20px] font-semibold tabular-nums text-[#173812]">
+                        {c.number}
+                      </span>
                     </div>
-                    <span className="text-[20px] font-semibold tabular-nums text-[#173812]">
-                      {c.number}
-                    </span>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
           </Reveal>
         </div>
@@ -155,7 +169,7 @@ export function AboutView({
 
 export function ServicesPageView({
   t,
-  siteContent = DEFAULT_SITE_CONTENT,
+  siteContent = EMPTY_SITE_CONTENT,
   onNavigate,
 }: {
   t: TranslationPack;
@@ -171,7 +185,7 @@ export function ServicesPageView({
   return (
     <div>
       <SlantedSubHero
-        title={siteContent.servicesTitle}
+        title={siteContent.servicesTitle || t.navServices}
         subtitle={siteContent.servicesSubtitle}
         imageSrc={siteContent.heroImageUrl || NSANGIZA_ASSETS.heroCounselor}
         imageAlt="Nsangiza Hub counselling and development services"

@@ -14,13 +14,13 @@ import { CheckInQuestion } from '../models/Clinical.js';
 import { Professional } from '../models/Professional.js';
 import { validateBody } from '../middleware/validate.js';
 import { asyncHandler, generateId, nowIso } from '../utils/http.js';
-import { DEFAULT_SITE_CONTENT, DEFAULT_CHECKIN_QUESTIONS } from '../seed/defaults.js';
+import { getSuperAdminRegistrationOpen } from '../utils/platformSettings.js';
 
 const router = Router();
 
 export async function getSiteContent(): Promise<Record<string, unknown>> {
   const doc = await SiteContent.findOne({ key: 'site' }).lean();
-  return { ...(DEFAULT_SITE_CONTENT as unknown as Record<string, unknown>), ...((doc?.content as Record<string, unknown>) ?? {}) };
+  return (doc?.content as Record<string, unknown>) ?? {};
 }
 
 export async function getLegalSections(docType: 'privacy' | 'terms') {
@@ -34,7 +34,7 @@ export async function getLegalSections(docType: 'privacy' | 'terms') {
 router.get(
   '/bootstrap',
   asyncHandler(async (_req, res) => {
-    const [siteContent, professionals, staffProfiles, seminars, resources, books, emergencyContacts, privacySections, termsSections, checkInQuestions] =
+    const [siteContent, professionals, staffProfiles, seminars, resources, books, emergencyContacts, privacySections, termsSections, checkInQuestions, superAdminRegistrationOpen] =
       await Promise.all([
         getSiteContent(),
         Professional.find({ active: { $ne: false } }).sort({ _id: 1 }).lean(),
@@ -46,6 +46,7 @@ router.get(
         getLegalSections('privacy'),
         getLegalSections('terms'),
         CheckInQuestion.find({ active: true }).lean(),
+        getSuperAdminRegistrationOpen(),
       ]);
     const clean = <T>(items: T[]) => items.map((item) => {
       const { _id, ...rest } = item as Record<string, unknown>;
@@ -61,9 +62,8 @@ router.get(
       emergencyContacts: clean(emergencyContacts),
       privacySections,
       termsSections,
-      checkInQuestions: clean(checkInQuestions).length
-        ? clean(checkInQuestions)
-        : DEFAULT_CHECKIN_QUESTIONS,
+      checkInQuestions: clean(checkInQuestions),
+      superAdminRegistrationOpen,
     });
   })
 );

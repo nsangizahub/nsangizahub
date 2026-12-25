@@ -100,7 +100,7 @@ export function createApp(): express.Express {
     res
       .type('text/plain')
       .send(
-        `User-agent: *\nAllow: /\nDisallow: /workspace\nDisallow: /api/\n\nSitemap: ${env.siteUrl}/sitemap.xml\n`
+        `User-agent: *\nAllow: /\nDisallow: /workspace\nDisallow: /api/\nDisallow: /admin\n\nSitemap: ${env.siteUrl}/sitemap.xml\n`
       );
   });
 

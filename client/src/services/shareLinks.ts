@@ -1,9 +1,29 @@
+import { LANGUAGE_CODES, type LanguageCode } from '../models/nsangizaModels';
 import { optimizeCloudinaryUrl } from './cloudinary';
 import { SITE_URL } from './routes';
 
 export type ShareEntityKind = 'resource' | 'seminar' | 'book' | 'pro' | 'profile';
 
 export const DEFAULT_OG_IMAGE_PATH = '/og-image.jpg';
+
+export const OG_LOCALES: Record<LanguageCode, string> = {
+  en: 'en_RW',
+  rw: 'rw_RW',
+  fr: 'fr_RW',
+};
+
+export function openGraphLocale(language: LanguageCode): string {
+  return OG_LOCALES[language] ?? OG_LOCALES.en;
+}
+
+export function alternateOpenGraphLocales(language: LanguageCode): string[] {
+  return LANGUAGE_CODES.filter((code) => code !== language).map((code) => OG_LOCALES[code]);
+}
+
+export function applyDocumentLanguage(language: LanguageCode): void {
+  if (typeof document === 'undefined') return;
+  document.documentElement.lang = language;
+}
 
 export interface SharePayload {
   kind: ShareEntityKind;
@@ -83,16 +103,27 @@ export function setCanonicalUrl(url: string, robots?: string): void {
   }
 }
 
-/**
- * Updates OpenGraph & Twitter meta tags dynamically so every shared resource,
- * seminar, book, professional, or profile link carries its uploaded image as og:image.
- */
+function setAlternateOpenGraphLocales(language: LanguageCode): void {
+  if (typeof document === 'undefined') return;
+  document
+    .querySelectorAll('meta[property="og:locale:alternate"]')
+    .forEach((el) => el.remove());
+  for (const locale of alternateOpenGraphLocales(language)) {
+    const el = document.createElement('meta');
+    el.setAttribute('property', 'og:locale:alternate');
+    el.setAttribute('content', locale);
+    document.head.appendChild(el);
+  }
+}
+
 export function applyOgMetaTags(input: {
   title: string;
   description: string;
   imageUrl?: string;
   url: string;
   type?: 'website' | 'article' | 'profile';
+  language?: LanguageCode;
+  robots?: string;
 }): void {
   if (typeof document === 'undefined') return;
   const ogImage = resolveAbsoluteOgImage(input.imageUrl);
@@ -114,11 +145,12 @@ export function applyOgMetaTags(input: {
   setHeadMeta('meta[name="twitter:description"]', 'name', 'twitter:description', cleanDesc);
   setHeadMeta('meta[name="twitter:image"]', 'name', 'twitter:image', ogImage);
   setHeadMeta('meta[name="twitter:image:alt"]', 'name', 'twitter:image:alt', input.title);
-  setCanonicalUrl(input.url);
-  const baseOrigin = SITE_URL;
-  if (input.url.startsWith(baseOrigin)) {
-    setHeadMeta('meta[property="og:url"]', 'property', 'og:url', input.url);
+  if (input.language) {
+    applyDocumentLanguage(input.language);
+    setHeadMeta('meta[property="og:locale"]', 'property', 'og:locale', openGraphLocale(input.language));
+    setAlternateOpenGraphLocales(input.language);
   }
+  setCanonicalUrl(input.url, input.robots);
 }
 
 export async function copyShareUrl(url: string): Promise<boolean> {

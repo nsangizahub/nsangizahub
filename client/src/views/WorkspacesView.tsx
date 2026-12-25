@@ -155,7 +155,6 @@ interface WorkspacesViewProps {
   onDeleteCheckIn: (id: string) => void;
   onSaveCheckInQuestion: (question: CheckInQuestion) => void;
   onDeleteCheckInQuestion: (id: string) => void;
-  onResetCheckInQuestions: () => void;
   onSendMessage: (appointmentId: string, body: string) => ConsultationMessage | null;
   onReceiveRemoteMessage: (msg: ConsultationMessage) => void;
   onToggleAvailableNow: (profId: string) => void;
@@ -211,8 +210,9 @@ interface WorkspacesViewProps {
   onAddManagedUser: (input: Omit<ManagedUserRecord, 'id' | 'createdAt'>) => void;
   onUpdateManagedUser: (id: string, patch: Partial<ManagedUserRecord>) => void;
   onDeleteManagedUser: (id: string) => void;
+  superAdminRegistrationOpen: boolean;
+  onUpdateSuperAdminRegistration: (open: boolean) => void;
   onSaveSiteContent: (next: SiteContentConfig, sectionLabel?: string) => void;
-  onResetSiteContent: () => void;
   onSaveResource: (item: EducationalResource) => void;
   onDeleteResource: (id: string) => void;
   onSaveBook: (item: BookItem) => void;
@@ -339,7 +339,6 @@ export function WorkspacesView({
   onDeleteCheckIn,
   onSaveCheckInQuestion,
   onDeleteCheckInQuestion,
-  onResetCheckInQuestions,
   onSendMessage,
   onReceiveRemoteMessage,
   onToggleAvailableNow,
@@ -356,8 +355,9 @@ export function WorkspacesView({
   onAddManagedUser,
   onUpdateManagedUser,
   onDeleteManagedUser,
+  superAdminRegistrationOpen,
+  onUpdateSuperAdminRegistration,
   onSaveSiteContent,
-  onResetSiteContent,
   onSaveResource,
   onDeleteResource,
   onSaveBook,
@@ -2559,6 +2559,8 @@ export function WorkspacesView({
               onAddUser={onAddManagedUser}
               onUpdateUser={onUpdateManagedUser}
               onDeleteUser={onDeleteManagedUser}
+              superAdminRegistrationOpen={superAdminRegistrationOpen}
+              onUpdateSuperAdminRegistration={onUpdateSuperAdminRegistration}
               onExportUsersPdf={() => downloadAdminUsersPdf(managedUsers, siteContent)}
             />
           )}
@@ -2573,7 +2575,6 @@ export function WorkspacesView({
               termsSections={termsSections}
               checkInQuestions={checkInQuestions}
               onSaveSiteContent={onSaveSiteContent}
-              onResetSiteContent={onResetSiteContent}
               onSaveResource={onSaveResource}
               onDeleteResource={onDeleteResource}
               onSaveBook={onSaveBook}
@@ -2584,7 +2585,6 @@ export function WorkspacesView({
               onDeleteLegalSection={onDeleteLegalSection}
               onSaveCheckInQuestion={onSaveCheckInQuestion}
               onDeleteCheckInQuestion={onDeleteCheckInQuestion}
-              onResetCheckInQuestions={onResetCheckInQuestions}
               onOpenStaffDirectory={() => setActiveTab('staff')}
             />
           )}
@@ -2881,7 +2881,7 @@ export function WorkspacesView({
                 </h2>
                 {staffProfiles.length === 0 ? (
                   <p className="mt-5 rounded-[8px] border border-dashed border-[#cde1cc] bg-[#f7fcf6] p-8 text-center text-[13px] text-[#4a5e48]">
-                    No staff profiles seeded. Create one on the left to publish on
+                    No staff profiles yet. Create one on the left to publish on
                     the public landing page.
                   </p>
                 ) : (

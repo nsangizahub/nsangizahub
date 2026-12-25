@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
-import type { PageId } from './models/nsangizaModels';
 import { useNsangizaViewModel } from './viewmodels/useNsangizaViewModel';
 import { Preloader, RouteProgressBar } from './views/components/Preloader';
 import { Header } from './views/components/Header';
+import { LanguageSwitcher } from './views/components/LanguageSwitcher';
 import { Footer } from './views/components/Footer';
 import { AuthModal } from './views/components/AuthModal';
 import {
@@ -30,54 +30,18 @@ import {
   markPermissionsPromptDismissed,
 } from './views/components/DevicePermissionsPromptModal';
 import {
+  applyDocumentLanguage,
   applyOgMetaTags,
   DEFAULT_OG_IMAGE_PATH,
-  setCanonicalUrl,
 } from './services/shareLinks';
+import {
+  applyPageStructuredData,
+  buildPageStructuredData,
+  INDEXABLE_ROBOTS,
+  NOINDEX_ROBOTS,
+  PAGE_SEO,
+} from './services/seo';
 import { absoluteSiteUrl, pathForPage } from './services/routes';
-
-const PAGE_SEO: Record<PageId, { title: string; description: string }> = {
-  home: {
-    title: 'Nsangiza Hub – Mental Health & Business Care Rwanda',
-    description:
-      'Connect with verified psychologists and business advisors across all 30 Rwanda districts. Book private sessions, check-ins, and seminars on Nsangiza Hub.',
-  },
-  about: {
-    title: 'About Nsangiza Hub – Safe Support Across Rwanda',
-    description:
-      'Learn how Nsangiza Hub combines psychological wellbeing support and business development guidance with separate professional verification across Rwanda.',
-  },
-  services: {
-    title: 'Services – Psychological & Business Support | Nsangiza Hub',
-    description:
-      'Explore confidential mental-health consultations, private check-ins, seminars, and practical business advisory services across all 30 districts of Rwanda.',
-  },
-  directory: {
-    title: 'Find Verified Professionals in Rwanda | Nsangiza Hub',
-    description:
-      'Browse psychologists, counsellors, and business advisors across Rwanda by district, language, consultation format, and verified category status.',
-  },
-  resources: {
-    title: 'Resources, Seminars & Books | Nsangiza Hub Rwanda',
-    description:
-      'Read psycholiteracy guides, explore wellbeing and entrepreneurship books, and register for online and in-person seminars across Rwanda.',
-  },
-  workspace: {
-    title: 'Workspace | Nsangiza Hub',
-    description:
-      'Manage your private appointments, check-ins, secure messages, payments, and learning resources inside Nsangiza Hub.',
-  },
-  privacy: {
-    title: 'Privacy Policy | Nsangiza Hub Rwanda',
-    description:
-      'How Nsangiza Hub protects personal data, private consultation chats, check-ins, GPS preferences, and professional credentials under Rwanda Law N° 058/2021.',
-  },
-  terms: {
-    title: 'Terms & Conditions | Nsangiza Hub Rwanda',
-    description:
-      'Terms of use covering educational scope, separate professional verification tracks, dual-side payment confirmation, safety standards, and governing law in Rwanda.',
-  },
-};
 
 export default function App() {
   const vm = useNsangizaViewModel();
@@ -105,6 +69,11 @@ export default function App() {
   };
 
   useEffect(() => {
+    applyDocumentLanguage(vm.language);
+  }, [vm.language]);
+
+  useEffect(() => {
+    if (vm.selectedResource || vm.selectedProfessional) return;
     const seo = PAGE_SEO[vm.activePage] ?? PAGE_SEO.home;
     const canonicalUrl = absoluteSiteUrl(pathForPage(vm.activePage));
     applyOgMetaTags({
@@ -113,12 +82,24 @@ export default function App() {
       imageUrl: DEFAULT_OG_IMAGE_PATH,
       url: canonicalUrl,
       type: 'website',
+      language: vm.language,
+      robots: seo.indexable ? INDEXABLE_ROBOTS : NOINDEX_ROBOTS,
     });
-    setCanonicalUrl(
-      canonicalUrl,
-      vm.activePage === 'workspace' ? 'noindex, nofollow' : 'index, follow'
+    applyPageStructuredData(
+      buildPageStructuredData({
+        pageId: vm.activePage,
+        title: seo.title,
+        description: seo.description,
+        url: canonicalUrl,
+        language: vm.language,
+      })
     );
-  }, [vm.activePage]);
+  }, [
+    vm.activePage,
+    vm.language,
+    vm.selectedResource,
+    vm.selectedProfessional,
+  ]);
 
   // Handle shared deep links (?resource=, ?seminar=, ?book=, ?pro=) and update og:image
   useEffect(() => {
@@ -140,6 +121,7 @@ export default function App() {
           imageUrl: found.imageUrl,
           url: absoluteSiteUrl(`/?resource=${encodeURIComponent(found.id)}`),
           type: 'article',
+          language: vm.language,
         });
       }
       return;
@@ -154,6 +136,7 @@ export default function App() {
           imageUrl: DEFAULT_OG_IMAGE_PATH,
           url: absoluteSiteUrl(`/?seminar=${encodeURIComponent(found.id)}`),
           type: 'website',
+          language: vm.language,
         });
       }
       return;
@@ -168,6 +151,7 @@ export default function App() {
           imageUrl: found.imageUrl,
           url: absoluteSiteUrl(`/?book=${encodeURIComponent(found.id)}`),
           type: 'website',
+          language: vm.language,
         });
       }
       return;
@@ -183,32 +167,37 @@ export default function App() {
           imageUrl: found.imageUrl,
           url: absoluteSiteUrl(`/?pro=${encodeURIComponent(found.id)}`),
           type: 'profile',
+          language: vm.language,
         });
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Keep dynamic og:image in sync whenever a user views a specific resource or professional
   useEffect(() => {
+    if (vm.activePage === 'workspace') return;
     if (vm.selectedResource) {
+      applyPageStructuredData(null);
       applyOgMetaTags({
         title: `${vm.selectedResource.title} | Nsangiza Hub`,
         description: vm.selectedResource.excerpt,
         imageUrl: vm.selectedResource.imageUrl,
         url: absoluteSiteUrl(`/?resource=${encodeURIComponent(vm.selectedResource.id)}`),
         type: 'article',
+        language: vm.language,
       });
     } else if (vm.selectedProfessional) {
+      applyPageStructuredData(null);
       applyOgMetaTags({
         title: `${vm.selectedProfessional.name} | Nsangiza Hub`,
         description: vm.selectedProfessional.biography,
         imageUrl: vm.selectedProfessional.imageUrl,
         url: absoluteSiteUrl(`/?pro=${encodeURIComponent(vm.selectedProfessional.id)}`),
         type: 'profile',
+        language: vm.language,
       });
     }
-  }, [vm.selectedResource, vm.selectedProfessional]);
+  }, [vm.activePage, vm.selectedResource, vm.selectedProfessional, vm.language]);
 
   return (
     <div className="flex min-h-screen flex-col bg-white text-[#0d210b]">
@@ -216,13 +205,20 @@ export default function App() {
       <RouteProgressBar active={vm.isNavigating} transitionKey={vm.routeLoaderKey} />
 
       {!inWorkspaceShell && (
-        <Header
-          activePage={vm.activePage}
-          session={vm.session}
-          t={vm.t}
-          onNavigate={vm.navigate}
-          onOpenAuth={() => vm.openAuth('standard')}
-        />
+        <>
+          <Header
+            activePage={vm.activePage}
+            session={vm.session}
+            t={vm.t}
+            onNavigate={vm.navigate}
+            onOpenAuth={() => vm.openAuth('standard')}
+          />
+          <LanguageSwitcher
+            variant="strip"
+            language={vm.language}
+            onChangeLanguage={vm.setLanguage}
+          />
+        </>
       )}
 
       <main
@@ -324,6 +320,8 @@ export default function App() {
               staffProfiles={vm.staffProfiles}
               managedUsers={vm.managedUsers}
               siteContent={vm.siteContent}
+              superAdminRegistrationOpen={vm.superAdminRegistrationOpen}
+              onUpdateSuperAdminRegistration={vm.updateSuperAdminRegistration}
               auditLogs={vm.auditLogs}
               messages={vm.messages}
               paymentNotice={vm.t.paymentNotice}
@@ -336,7 +334,6 @@ export default function App() {
               onDeleteCheckIn={vm.deleteCheckIn}
               onSaveCheckInQuestion={vm.saveCheckInQuestion}
               onDeleteCheckInQuestion={vm.deleteCheckInQuestion}
-              onResetCheckInQuestions={vm.resetCheckInQuestions}
               onSendMessage={vm.sendConsultationMessage}
               onReceiveRemoteMessage={vm.receiveRemoteMessage}
               onToggleAvailableNow={vm.toggleProfessionalAvailableNow}
@@ -354,7 +351,6 @@ export default function App() {
               onUpdateManagedUser={vm.updateManagedUser}
               onDeleteManagedUser={vm.deleteManagedUser}
               onSaveSiteContent={vm.saveSiteContent}
-              onResetSiteContent={vm.resetSiteContent}
               onSaveResource={vm.saveResourceItem}
               onDeleteResource={vm.deleteResourceItem}
               onSaveBook={vm.saveBookItem}
@@ -406,20 +402,26 @@ export default function App() {
       </main>
 
       {!inWorkspaceShell && (
-        <Footer
-          activePage={vm.activePage}
-          language={vm.language}
-          t={vm.t}
-          siteContent={vm.siteContent}
-          showScrollTop={vm.showScrollTop}
-          isInstalled={pwa.isInstalled}
-          onInstallApp={pwa.triggerInstall}
-          onChangeLanguage={vm.setLanguage}
-          onNavigate={vm.navigate}
-          onOpenEmergency={() => vm.setEmergencyModalOpen(true)}
-          onOpenAuth={() => vm.openAuth('standard')}
-          onOpenAdminAuth={() => vm.openAuth('superadmin')}
-        />
+        <>
+          <LanguageSwitcher
+            variant="rail"
+            language={vm.language}
+            onChangeLanguage={vm.setLanguage}
+          />
+          <Footer
+            activePage={vm.activePage}
+            language={vm.language}
+            t={vm.t}
+            siteContent={vm.siteContent}
+            showScrollTop={vm.showScrollTop}
+            isInstalled={pwa.isInstalled}
+            onInstallApp={pwa.triggerInstall}
+            onChangeLanguage={vm.setLanguage}
+            onNavigate={vm.navigate}
+            onOpenEmergency={() => vm.setEmergencyModalOpen(true)}
+            onOpenAdminAuth={() => vm.openAuth('superadmin')}
+          />
+        </>
       )}
 
       <OfflineNotice isOnline={pwa.isOnline} />
@@ -488,6 +490,7 @@ export default function App() {
       {vm.authModalOpen && (
         <AuthModal
           variant={vm.authVariant}
+          superAdminRegistrationOpen={vm.superAdminRegistrationOpen}
           onClose={() => vm.setAuthModalOpen(false)}
           onAuthenticated={vm.signIn}
           onOpenLegalPage={(page) => {

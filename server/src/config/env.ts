@@ -52,13 +52,8 @@ export const env = {
   refreshTokenDays: Number(process.env.REFRESH_TOKEN_DAYS ?? 7) || 7,
   cookieSameSite: (process.env.COOKIE_SAMESITE as 'lax' | 'strict' | 'none') || 'lax',
   cookieSecure: bool(process.env.COOKIE_SECURE, isProd),
-  siteUrl: (process.env.SITE_URL || 'https://www.nsangizahub.rw').trim().replace(/\/+$/, ''),
-  clientOrigins: list(process.env.CLIENT_ORIGINS, [
-    'https://www.nsangizahub.rw',
-    'https://nsangizahub.rw',
-    'http://localhost:3000',
-    'http://localhost:5173',
-  ]),
+  siteUrl: (process.env.SITE_URL || 'https://nsangizahub.rw').trim().replace(/\/+$/, ''),
+  clientOrigins: list(process.env.CLIENT_ORIGINS, ['https://nsangizahub.rw']),
   cloudinary: {
     cloudName: (process.env.CLOUDINARY_CLOUD_NAME || '').trim(),
     apiKey: (process.env.CLOUDINARY_API_KEY || '').trim(),
@@ -72,12 +67,6 @@ export const env = {
   },
   serveClient: bool(process.env.SERVE_CLIENT, true),
   clientDist: path.resolve(process.cwd(), process.env.CLIENT_DIST || '../client/dist'),
-  superAdminSetupKey: process.env.SUPER_ADMIN_SETUP_KEY || '',
-  seed: {
-    adminEmail: (process.env.ADMIN_EMAIL || 'admin@nsangizahub.rw').trim().toLowerCase(),
-    adminPassword: process.env.ADMIN_PASSWORD || '',
-    demoPassword: process.env.SEED_DEMO_PASSWORD || '',
-  },
 };
 
 export function isCloudinaryConfigured(): boolean {

@@ -9,7 +9,7 @@ function readEnv(key: string): string {
   }
 }
 
-export const SITE_URL = (readEnv('VITE_SITE_URL') || 'https://www.nsangizahub.rw').replace(
+export const SITE_URL = (readEnv('VITE_SITE_URL') || 'https://nsangizahub.rw').replace(
   /\/+$/,
   ''
 );

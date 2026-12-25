@@ -11,7 +11,7 @@ import {
   Users,
 } from 'lucide-react';
 import {
-  DEFAULT_SITE_CONTENT,
+  EMPTY_SITE_CONTENT,
   type EducationalResource,
   type PageId,
   type ProfessionalProfile,
@@ -58,7 +58,7 @@ export function PublicHomeView({
   onOpenEmergency,
   onOpenAuth,
 }: PublicHomeViewProps) {
-  const cms = siteContent ?? DEFAULT_SITE_CONTENT;
+  const cms = siteContent ?? EMPTY_SITE_CONTENT;
   const featuredPros = professionals.filter((p) => p.active !== false).slice(0, 3);
   const featuredResources = resources.slice(0, 3);
 
@@ -166,7 +166,7 @@ export function PublicHomeView({
                     {cms.mentalHealthTitle || t.mentalHealthTitle}
                   </h3>
                   <p className="mt-4 max-w-[500px] text-[15px] leading-[1.75] text-white/95">
-                    {cms.mentalHealthDescription}
+                    {cms.mentalHealthDescription || t.mentalHealthDescription}
                   </p>
                   <ul className="mt-6 grid grid-cols-1 gap-2 text-[14px] text-white/95 sm:grid-cols-2">
                     <li>· Verified mental-health directory</li>
@@ -210,7 +210,7 @@ export function PublicHomeView({
                     {cms.businessTitle || t.businessTitle}
                   </h3>
                   <p className="mt-4 text-[15px] leading-[1.7] text-[#3a4f38]">
-                    {cms.businessDescription}
+                    {cms.businessDescription || t.businessDescription}
                   </p>
                 </div>
 
@@ -256,6 +256,11 @@ export function PublicHomeView({
             </button>
           </div>
 
+          {featuredPros.length === 0 ? (
+            <div className="mt-10 rounded-[14px] border border-dashed border-[#cfe2ce] bg-white p-8 text-center text-[14px] text-[#4a5e48]">
+              No professionals have been published yet. Check back soon.
+            </div>
+          ) : (
           <div className="mt-12 grid grid-cols-1 gap-7 md:grid-cols-3">
             {featuredPros.map((prof, idx) => (
               <Reveal key={prof.id} variant="fade-up" delayMs={idx * 90}>
@@ -298,6 +303,7 @@ export function PublicHomeView({
               </Reveal>
             ))}
           </div>
+          )}
         </div>
       </section>
 
@@ -315,14 +321,15 @@ export function PublicHomeView({
             </div>
             <div className="p-8 sm:p-10 lg:col-span-5">
               <p className="text-[13px] font-medium text-[#458f38]">
-                {cms.seminarsEyebrow}
+                {cms.seminarsEyebrow || t.seminarsEyebrow}
               </p>
               <h2 className="mt-2 text-[28px] font-normal leading-[1.25] text-[#0d210b]">
-                {cms.seminarsTitle}
+                {cms.seminarsTitle || t.seminarsTitle}
               </h2>
               <p className="mt-3 text-[14px] leading-[1.7] text-[#3a4f38]">
-                {seminars.length} upcoming seminars spanning mental resilience,
-                family dialogue, and SME cashflow planning.
+                {seminars.length === 0
+                  ? 'No seminars are scheduled yet. Check back soon for upcoming sessions.'
+                  : `${seminars.length} upcoming seminar${seminars.length === 1 ? '' : 's'} spanning mental resilience, family dialogue, and SME cashflow planning.`}
               </p>
               <button
                 type="button"
@@ -357,6 +364,11 @@ export function PublicHomeView({
           </button>
         </Reveal>
 
+        {featuredResources.length === 0 ? (
+          <div className="mt-10 rounded-[14px] border border-dashed border-[#cfe2ce] bg-[#f7fcf6] p-8 text-center text-[14px] text-[#4a5e48]">
+            No educational resources have been published yet. Check back soon.
+          </div>
+        ) : (
         <div className="mt-10 grid grid-cols-1 gap-8 md:grid-cols-3">
           {featuredResources.map((article, idx) => (
             <Reveal key={article.id} variant="fade-up" delayMs={idx * 90}>
@@ -385,19 +397,20 @@ export function PublicHomeView({
             </Reveal>
           ))}
         </div>
+        )}
       </section>
 
-      {/* 6. Published Staff Profiles (Strictly zero seeded fake staff!) */}
+      {/* 6. Published Staff Profiles */}
       <section className="mx-auto max-w-[1180px] px-5 pb-20 sm:px-8 lg:pb-24">
         <Reveal variant="fade-up">
           <div className="border-t border-[#e1efe0] pt-14">
             <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
               <div>
                 <h2 className="text-[28px] font-normal text-[#0d210b]">
-                  {cms.teamHeading}
+                  {cms.teamHeading || t.teamHeading}
                 </h2>
                 <p className="mt-1 text-[14px] text-[#4a5e48]">
-                  {cms.teamSubtitle}
+                  {cms.teamSubtitle || t.teamSubtitle}
                 </p>
               </div>
               <button
@@ -521,10 +534,10 @@ export function PublicHomeView({
               <div className="relative z-10 flex flex-col justify-center rounded-bl-[68px] bg-[#5db14d] px-8 py-14 text-white sm:px-12 lg:col-span-7 lg:py-16 lg:pr-14">
                 <Brain className="mb-5 h-9 w-9 text-white/90 stroke-[1.5]" aria-hidden="true" />
                 <h2 className="max-w-[440px] text-[clamp(2rem,3.3vw,2.75rem)] font-normal leading-[1.2] text-white [text-wrap:balance]">
-                  {cms.ctaTitle}
+                  {cms.ctaTitle || t.ctaTitle}
                 </h2>
                 <p className="mt-4 max-w-[400px] text-[16px] leading-[1.65] text-white/95">
-                  {cms.ctaSubtitle}
+                  {cms.ctaSubtitle || t.ctaSubtitle}
                 </p>
                 <div className="mt-8 flex flex-wrap gap-4">
                   <button

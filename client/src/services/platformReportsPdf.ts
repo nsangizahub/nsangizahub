@@ -556,7 +556,7 @@ export async function downloadAdminUsersPdf(
   let y = drawBrandedHeader(
     doc,
     title,
-    `Account & Role Directory · ${siteContent?.contactEmail ?? 'support@nsangizahub.rw'}`,
+    `Account & Role Directory · ${siteContent?.contactEmail ?? 'nsangizahub@gmail.com'}`,
     badge,
     logoDataUrl
   );

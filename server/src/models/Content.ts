@@ -97,6 +97,13 @@ export interface ISiteContent {
   content: Record<string, unknown>;
 }
 
+export interface IPlatformSettings {
+  key: string;
+  superAdminRegistrationOpen: boolean;
+  updatedAt: string;
+  updatedBy: string;
+}
+
 export const EducationalResource = model<IEducationalResource>(
   'EducationalResource',
   new Schema<IEducationalResource>(
@@ -249,6 +256,19 @@ export const SiteContent = model<ISiteContent>(
     {
       key: { type: String, required: true, unique: true, default: 'site' },
       content: { type: Schema.Types.Mixed, required: true },
+    },
+    baseOptions
+  )
+);
+
+export const PlatformSettings = model<IPlatformSettings>(
+  'PlatformSettings',
+  new Schema<IPlatformSettings>(
+    {
+      key: { type: String, required: true, unique: true, default: 'platform' },
+      superAdminRegistrationOpen: { type: Boolean, default: true },
+      updatedAt: { type: String, default: () => new Date().toISOString() },
+      updatedBy: { type: String, default: 'System' },
     },
     baseOptions
   )

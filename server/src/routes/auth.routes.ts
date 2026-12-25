@@ -15,7 +15,7 @@ import {
 } from '../utils/auth.js';
 import { asyncHandler, generateId, HttpError, nowIso } from '../utils/http.js';
 import { recordAudit } from '../utils/audit.js';
-import { env } from '../config/env.js';
+import { getSuperAdminRegistrationOpen } from '../utils/platformSettings.js';
 
 const router = Router();
 
@@ -138,25 +138,23 @@ const superAdminRegisterSchema = z.object({
   fullName: z.string().trim().min(2, 'Enter your full name.').max(120),
   email: z.string().trim().toLowerCase().email('Enter a valid email address.').max(200),
   password: passwordSchema,
-  setupKey: z.string().max(200).optional(),
 });
 
-// Super Admin bootstrap registration: only allowed while no Super Admin exists,
-// or when the server-configured SUPER_ADMIN_SETUP_KEY is supplied.
+// Super Admin registration is controlled by a platform setting (default: open).
+// Only Super Admins can toggle this setting from the Admin Console.
 router.post(
   '/superadmin/register',
   authLimiter,
   validateBody(superAdminRegisterSchema),
   asyncHandler(async (req, res) => {
     const payload = req.body as z.infer<typeof superAdminRegisterSchema>;
-    const existingSuperAdmins = await User.countDocuments({ role: 'SUPER_ADMIN' });
-    if (env.superAdminSetupKey) {
-      const provided = payload.setupKey ?? '';
-      if (provided !== env.superAdminSetupKey) {
-        throw new HttpError(403, 'A valid Super Admin setup key is required.', 'INVALID_SETUP_KEY');
-      }
-    } else if (existingSuperAdmins > 0) {
-      throw new HttpError(403, 'Super Admin registration is closed because an account already exists.', 'SUPER_ADMIN_EXISTS');
+    const registrationOpen = await getSuperAdminRegistrationOpen();
+    if (!registrationOpen) {
+      throw new HttpError(
+        403,
+        'Super Admin registration is currently disabled by the platform administrator.',
+        'SUPER_ADMIN_REGISTRATION_DISABLED'
+      );
     }
 
     const exists = await User.exists({ email: payload.email });

@@ -1,14 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  DEFAULT_CHECKIN_QUESTIONS,
-  DEFAULT_PRIVACY_SECTIONS,
-  DEFAULT_SITE_CONTENT,
-  DEFAULT_TERMS_SECTIONS,
-  EMERGENCY_CONTACTS,
-  INITIAL_BOOKS,
-  INITIAL_PROFESSIONALS,
-  INITIAL_RESOURCES,
-  INITIAL_SEMINARS,
+  EMPTY_SITE_CONTENT,
   type AppointmentItem,
   type AppointmentStatus,
   type AuditLogEntry,
@@ -121,19 +113,18 @@ export function useNsangizaViewModel() {
   const [gpsError, setGpsError] = useState<string | null>(null);
   const gpsWatchRef = useRef<number | null>(null);
 
-  // Public catalogue starts from bundled fallbacks and is replaced by /api/bootstrap.
-  const [professionals, setProfessionals] = useState<ProfessionalProfile[]>(INITIAL_PROFESSIONALS);
+  // Public catalogue is loaded from /api/bootstrap.
+  const [professionals, setProfessionals] = useState<ProfessionalProfile[]>([]);
   const [staffProfiles, setStaffProfiles] = useState<PublicStaffProfile[]>([]);
-  const [seminars, setSeminars] = useState<SeminarItem[]>(INITIAL_SEMINARS);
-  const [resources, setResources] = useState<EducationalResource[]>(INITIAL_RESOURCES);
-  const [books, setBooks] = useState<BookItem[]>(INITIAL_BOOKS);
-  const [siteContent, setSiteContent] = useState<SiteContentConfig>(DEFAULT_SITE_CONTENT);
-  const [emergencyContacts, setEmergencyContacts] = useState<EmergencyContact[]>(EMERGENCY_CONTACTS);
-  const [privacySections, setPrivacySections] =
-    useState<LegalSection[]>(DEFAULT_PRIVACY_SECTIONS);
-  const [termsSections, setTermsSections] = useState<LegalSection[]>(DEFAULT_TERMS_SECTIONS);
-  const [checkInQuestions, setCheckInQuestions] =
-    useState<CheckInQuestion[]>(DEFAULT_CHECKIN_QUESTIONS);
+  const [seminars, setSeminars] = useState<SeminarItem[]>([]);
+  const [resources, setResources] = useState<EducationalResource[]>([]);
+  const [books, setBooks] = useState<BookItem[]>([]);
+  const [siteContent, setSiteContent] = useState<SiteContentConfig>(EMPTY_SITE_CONTENT);
+  const [emergencyContacts, setEmergencyContacts] = useState<EmergencyContact[]>([]);
+  const [privacySections, setPrivacySections] = useState<LegalSection[]>([]);
+  const [termsSections, setTermsSections] = useState<LegalSection[]>([]);
+  const [checkInQuestions, setCheckInQuestions] = useState<CheckInQuestion[]>([]);
+  const [superAdminRegistrationOpen, setSuperAdminRegistrationOpen] = useState(true);
 
   // Authenticated, role-scoped data (loaded from /api/me/dashboard).
   const [appointments, setAppointments] = useState<AppointmentItem[]>([]);
@@ -196,7 +187,7 @@ export function useNsangizaViewModel() {
     setSavedResourceIds(dash.savedResourceIds ?? []);
     setManagedUsers(dash.managedUsers ?? []);
     setAuditLogs(dash.auditLogs ?? []);
-    if (dash.checkInQuestions && dash.checkInQuestions.length > 0) {
+    if (dash.checkInQuestions) {
       setCheckInQuestions(dash.checkInQuestions);
     }
     if (user.role === 'SUPER_ADMIN') {
@@ -247,7 +238,7 @@ export function useNsangizaViewModel() {
     async (silent = false): Promise<void> => {
       try {
         const data = await apiClient.fetchBootstrap();
-        setSiteContent(data.siteContent ?? DEFAULT_SITE_CONTENT);
+        setSiteContent({ ...EMPTY_SITE_CONTENT, ...(data.siteContent ?? {}) });
         setProfessionals(data.professionals ?? []);
         setStaffProfiles(data.staffProfiles ?? []);
         setSeminars(data.seminars ?? []);
@@ -256,15 +247,14 @@ export function useNsangizaViewModel() {
         setEmergencyContacts(data.emergencyContacts ?? []);
         setPrivacySections(data.privacySections ?? []);
         setTermsSections(data.termsSections ?? []);
-        if (data.checkInQuestions && data.checkInQuestions.length > 0) {
-          setCheckInQuestions(data.checkInQuestions);
-        }
+        setCheckInQuestions(data.checkInQuestions ?? []);
+        setSuperAdminRegistrationOpen(data.superAdminRegistrationOpen !== false);
       } catch (err) {
         if (!silent) {
           notify(
             errorMessage(
               err,
-              'Live content is unavailable right now. Showing default content instead.'
+              'Live content is unavailable right now. Please try again shortly.'
             )
           );
         }
@@ -748,19 +738,6 @@ export function useNsangizaViewModel() {
     },
     [appendAudit, notify]
   );
-
-  const resetCheckInQuestions = useCallback(() => {
-    void (async () => {
-      try {
-        const res = await apiClient.resetCheckInQuestions();
-        setCheckInQuestions(res.items.length > 0 ? res.items : DEFAULT_CHECKIN_QUESTIONS);
-        appendAudit('Check-In Questions Reset', 'Restored default question bank');
-        notify('Check-in question bank restored to defaults.');
-      } catch (err) {
-        notify(errorMessage(err, 'Unable to reset the check-in question bank.'));
-      }
-    })();
-  }, [appendAudit, notify]);
 
   const sendConsultationMessage = useCallback(
     (appointmentId: string, body: string): ConsultationMessage | null => {
@@ -1259,6 +1236,27 @@ export function useNsangizaViewModel() {
     [appendAudit, notify]
   );
 
+  const updateSuperAdminRegistration = useCallback(
+    (open: boolean) => {
+      void (async () => {
+        try {
+          const res = await apiClient.updatePlatformSettings(open);
+          setSuperAdminRegistrationOpen(res.superAdminRegistrationOpen);
+          appendAudit(
+            'Super Admin Registration Updated',
+            res.superAdminRegistrationOpen ? 'Registration opened' : 'Registration disabled'
+          );
+          notify(
+            `Super Admin registration ${res.superAdminRegistrationOpen ? 'enabled' : 'disabled'}.`
+          );
+        } catch (err) {
+          notify(errorMessage(err, 'Unable to update Super Admin registration right now.'));
+        }
+      })();
+    },
+    [appendAudit, notify]
+  );
+
   const saveSiteContent = useCallback(
     (next: SiteContentConfig, sectionLabel?: string) => {
       void (async () => {
@@ -1275,19 +1273,6 @@ export function useNsangizaViewModel() {
     },
     [appendAudit, notify]
   );
-
-  const resetSiteContent = useCallback(() => {
-    void (async () => {
-      try {
-        const res = await apiClient.resetSiteContent();
-        setSiteContent(res.content ?? DEFAULT_SITE_CONTENT);
-        appendAudit('Website Content Reset', 'Restored default public copy');
-        notify('Website content restored to defaults.');
-      } catch (err) {
-        notify(errorMessage(err, 'Unable to reset website content.'));
-      }
-    })();
-  }, [appendAudit, notify]);
 
   const saveResourceItem = useCallback(
     (item: EducationalResource) => {
@@ -1668,6 +1653,7 @@ export function useNsangizaViewModel() {
     setAuthModalOpen,
     authVariant,
     openAuth,
+    superAdminRegistrationOpen,
     emergencyModalOpen,
     setEmergencyModalOpen,
     selectedProfessional,
@@ -1685,7 +1671,6 @@ export function useNsangizaViewModel() {
     deleteCheckIn,
     saveCheckInQuestion,
     deleteCheckInQuestion,
-    resetCheckInQuestions,
     sendConsultationMessage,
     receiveRemoteMessage,
     toggleProfessionalAvailableNow,
@@ -1704,8 +1689,8 @@ export function useNsangizaViewModel() {
     addManagedUser,
     updateManagedUser,
     deleteManagedUser,
+    updateSuperAdminRegistration,
     saveSiteContent,
-    resetSiteContent,
     saveResourceItem,
     deleteResourceItem,
     saveBookItem,

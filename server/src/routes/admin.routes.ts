@@ -20,7 +20,10 @@ import { validateBody } from '../middleware/validate.js';
 import { asyncHandler, generateId, HttpError, nowIso, stamp } from '../utils/http.js';
 import { hashPassword, revokeAllUserSessions, toManagedUser } from '../utils/auth.js';
 import { recordAudit } from '../utils/audit.js';
-import { DEFAULT_SITE_CONTENT, DEFAULT_CHECKIN_QUESTIONS } from '../seed/defaults.js';
+import {
+  getSuperAdminRegistrationOpen,
+  setSuperAdminRegistrationOpen,
+} from '../utils/platformSettings.js';
 
 const router = Router();
 // Administrative console is strictly reserved for SUPER_ADMIN accounts.
@@ -30,25 +33,96 @@ const serviceCategory = z.enum(['MENTAL_HEALTH', 'BUSINESS_ADVISORY']);
 const language = z.enum(['en', 'rw', 'fr']);
 const urlString = z.string().trim().max(1000);
 
+// ---------- Platform settings ----------
+const platformSettingsSchema = z.object({
+  superAdminRegistrationOpen: z.boolean(),
+});
+
+router.get(
+  '/admin/platform-settings',
+  ...adminOnly,
+  asyncHandler(async (_req, res) => {
+    res.json({ superAdminRegistrationOpen: await getSuperAdminRegistrationOpen() });
+  })
+);
+
+router.patch(
+  '/admin/platform-settings',
+  ...adminOnly,
+  validateBody(platformSettingsSchema),
+  asyncHandler(async (req, res) => {
+    const { superAdminRegistrationOpen } = req.body as z.infer<typeof platformSettingsSchema>;
+    const saved = await setSuperAdminRegistrationOpen(superAdminRegistrationOpen, req.user!.name);
+    await recordAudit(
+      req.user!.name,
+      'Super Admin Registration Updated',
+      saved ? 'Registration opened' : 'Registration disabled'
+    );
+    res.json({ superAdminRegistrationOpen: saved });
+  })
+);
+
 // ---------- Site content ----------
 const contentSchema = z.object({ content: z.record(z.unknown()), label: z.string().max(120).optional() });
 
+const SITE_CONTENT_STRING_KEYS = [
+  'heroEyebrow',
+  'heroTitle',
+  'heroSubtitle',
+  'heroPrimaryCta',
+  'heroSecondaryCta',
+  'heroImageUrl',
+  'pillarTitle',
+  'pillarSubtitle',
+  'mentalHealthTitle',
+  'mentalHealthDescription',
+  'businessTitle',
+  'businessDescription',
+  'seminarsEyebrow',
+  'seminarsTitle',
+  'seminarsImageUrl',
+  'educationalDisclaimer',
+  'teamHeading',
+  'teamSubtitle',
+  'ctaTitle',
+  'ctaSubtitle',
+  'ctaImageUrl',
+  'contactEmail',
+  'contactPhone',
+  'workAddress',
+  'workingHours',
+  'socialLinkedin',
+  'socialX',
+  'socialInstagram',
+  'socialFacebook',
+  'socialYoutube',
+  'socialTiktok',
+  'legalLastUpdated',
+  'privacyIntro',
+  'termsIntro',
+  'aboutTitle',
+  'aboutSubtitle',
+  'aboutHeading',
+  'aboutBody',
+  'servicesTitle',
+  'servicesSubtitle',
+] as const;
+
+const SITE_CONTENT_ARRAY_KEYS = ['aboutHighlights'] as const;
+
 function sanitizeSiteContent(input: unknown): Record<string, unknown> {
-  const defaults = DEFAULT_SITE_CONTENT as unknown as Record<string, unknown>;
   const src = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>;
   const out: Record<string, unknown> = {};
-  for (const key of Object.keys(defaults)) {
-    const def = defaults[key];
-    const val = src[key];
-    if (typeof def === 'string') {
-      out[key] = typeof val === 'string' ? val.slice(0, 8000) : def;
-    } else if (Array.isArray(def)) {
-      out[key] = Array.isArray(val)
-        ? val.filter((v) => typeof v === 'string').map((v) => String(v).slice(0, 1000)).slice(0, 40)
-        : def;
-    } else if (val !== undefined) {
-      out[key] = val;
-    }
+  for (const key of SITE_CONTENT_STRING_KEYS) {
+    out[key] = typeof src[key] === 'string' ? (src[key] as string).slice(0, 8000) : '';
+  }
+  for (const key of SITE_CONTENT_ARRAY_KEYS) {
+    out[key] = Array.isArray(src[key])
+      ? (src[key] as unknown[])
+          .filter((v) => typeof v === 'string')
+          .map((v) => String(v).slice(0, 1000))
+          .slice(0, 40)
+      : [];
   }
   return out;
 }
@@ -67,17 +141,6 @@ router.put(
     );
     await recordAudit(req.user!.name, 'Website Content Updated', `${label?.trim() || 'Website content'} saved`);
     res.json({ content: sanitized });
-  })
-);
-
-router.post(
-  '/admin/site-content/reset',
-  ...adminOnly,
-  asyncHandler(async (req, res) => {
-    const defaults = sanitizeSiteContent(DEFAULT_SITE_CONTENT);
-    await SiteContent.updateOne({ key: 'site' }, { $set: { content: defaults } }, { upsert: true });
-    await recordAudit(req.user!.name, 'Website Content Reset', 'Restored default public copy');
-    res.json({ content: defaults });
   })
 );
 
@@ -398,17 +461,6 @@ router.delete(
     await CheckInQuestion.deleteOne({ id });
     await recordAudit(req.user!.name, 'Check-In Question Removed', id);
     res.json({ ok: true });
-  })
-);
-
-router.post(
-  '/admin/checkin-questions/reset',
-  ...adminOnly,
-  asyncHandler(async (req, res) => {
-    await CheckInQuestion.deleteMany({});
-    const items = await CheckInQuestion.insertMany(DEFAULT_CHECKIN_QUESTIONS);
-    await recordAudit(req.user!.name, 'Check-In Questions Reset', 'Restored default question bank');
-    res.json({ items: items.map((i) => stripId(i.toObject())) });
   })
 );
 
