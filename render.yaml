@@ -2,6 +2,7 @@ services:
   - type: web
     name: nsangizahub-api
     runtime: node
+    rootDir: .
     plan: free
     region: frankfurt
     healthCheckPath: /api/health
