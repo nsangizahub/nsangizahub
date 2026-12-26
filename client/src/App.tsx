@@ -1,23 +1,10 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { useNsangizaViewModel } from './viewmodels/useNsangizaViewModel';
 import { Preloader, RouteProgressBar } from './views/components/Preloader';
 import { Header } from './views/components/Header';
 import { LanguageSwitcher } from './views/components/LanguageSwitcher';
 import { Footer } from './views/components/Footer';
-import { AuthModal } from './views/components/AuthModal';
-import {
-  AppointmentRequestModal,
-  EmergencyModal,
-  ProfessionalDetailModal,
-  ResourceReaderModal,
-} from './views/components/Modals';
-import { PublicHomeView } from './views/PublicHomeView';
-import { AboutView, ServicesPageView } from './views/PublicSubpages';
-import { DirectoryView } from './views/DirectoryView';
-import { LearningHubView } from './views/LearningHubView';
-import { PrivacyPolicyView, TermsView } from './views/LegalPages';
-import { WorkspacesView } from './views/WorkspacesView';
 import { usePwaInstall } from './hooks/usePwaInstall';
 import {
   OfflineNotice,
@@ -42,6 +29,52 @@ import {
   PAGE_SEO,
 } from './services/seo';
 import { absoluteSiteUrl, pathForPage } from './services/routes';
+
+const PublicHomeView = lazy(() =>
+  import('./views/PublicHomeView').then((module) => ({ default: module.PublicHomeView }))
+);
+const AboutView = lazy(() =>
+  import('./views/PublicSubpages').then((module) => ({ default: module.AboutView }))
+);
+const ServicesPageView = lazy(() =>
+  import('./views/PublicSubpages').then((module) => ({ default: module.ServicesPageView }))
+);
+const DirectoryView = lazy(() =>
+  import('./views/DirectoryView').then((module) => ({ default: module.DirectoryView }))
+);
+const LearningHubView = lazy(() =>
+  import('./views/LearningHubView').then((module) => ({ default: module.LearningHubView }))
+);
+const PrivacyPolicyView = lazy(() =>
+  import('./views/LegalPages').then((module) => ({ default: module.PrivacyPolicyView }))
+);
+const TermsView = lazy(() =>
+  import('./views/LegalPages').then((module) => ({ default: module.TermsView }))
+);
+const WorkspacesView = lazy(() =>
+  import('./views/WorkspacesView').then((module) => ({ default: module.WorkspacesView }))
+);
+const AuthModal = lazy(() =>
+  import('./views/components/AuthModal').then((module) => ({ default: module.AuthModal }))
+);
+const AppointmentRequestModal = lazy(() =>
+  import('./views/components/Modals').then((module) => ({
+    default: module.AppointmentRequestModal,
+  }))
+);
+const EmergencyModal = lazy(() =>
+  import('./views/components/Modals').then((module) => ({ default: module.EmergencyModal }))
+);
+const ProfessionalDetailModal = lazy(() =>
+  import('./views/components/Modals').then((module) => ({
+    default: module.ProfessionalDetailModal,
+  }))
+);
+const ResourceReaderModal = lazy(() =>
+  import('./views/components/Modals').then((module) => ({
+    default: module.ResourceReaderModal,
+  }))
+);
 
 export default function App() {
   const vm = useNsangizaViewModel();
@@ -225,6 +258,16 @@ export default function App() {
         key={vm.activePage}
         className={inWorkspaceShell ? 'flex-1' : 'flex-1 animate-hero-enter'}
       >
+        <Suspense
+          fallback={
+            <div
+              role="status"
+              className="flex min-h-[40vh] items-center justify-center text-sm text-[#4a5e48]"
+            >
+              Loading page...
+            </div>
+          }
+        >
         {vm.activePage === 'home' && (
           <PublicHomeView
             t={vm.t}
@@ -246,6 +289,7 @@ export default function App() {
             t={vm.t}
             siteContent={vm.siteContent}
             emergencyContacts={vm.emergencyContacts}
+            publishedStaff={vm.publishedStaffProfiles}
             onNavigate={vm.navigate}
           />
         )}
@@ -399,6 +443,7 @@ export default function App() {
               onOpenAuth={() => vm.openAuth('standard')}
             />
           ))}
+        </Suspense>
       </main>
 
       {!inWorkspaceShell && (
@@ -487,55 +532,57 @@ export default function App() {
         </div>
       )}
 
-      {vm.authModalOpen && (
-        <AuthModal
-          variant={vm.authVariant}
-          superAdminRegistrationOpen={vm.superAdminRegistrationOpen}
-          onClose={() => vm.setAuthModalOpen(false)}
-          onAuthenticated={vm.signIn}
-          onOpenLegalPage={(page) => {
-            vm.setAuthModalOpen(false);
-            vm.navigate(page);
-          }}
-        />
-      )}
+      <Suspense fallback={null}>
+        {vm.authModalOpen && (
+          <AuthModal
+            variant={vm.authVariant}
+            superAdminRegistrationOpen={vm.superAdminRegistrationOpen}
+            onClose={() => vm.setAuthModalOpen(false)}
+            onAuthenticated={vm.signIn}
+            onOpenLegalPage={(page) => {
+              vm.setAuthModalOpen(false);
+              vm.navigate(page);
+            }}
+          />
+        )}
 
-      {vm.selectedProfessional && (
-        <ProfessionalDetailModal
-          professional={vm.selectedProfessional}
-          onClose={() => vm.setSelectedProfessional(null)}
-          onBook={(prof) => {
-            vm.setSelectedProfessional(null);
-            vm.setBookingProfessional(prof);
-          }}
-        />
-      )}
+        {vm.selectedProfessional && (
+          <ProfessionalDetailModal
+            professional={vm.selectedProfessional}
+            onClose={() => vm.setSelectedProfessional(null)}
+            onBook={(prof) => {
+              vm.setSelectedProfessional(null);
+              vm.setBookingProfessional(prof);
+            }}
+          />
+        )}
 
-      {vm.bookingProfessional && (
-        <AppointmentRequestModal
-          professional={vm.bookingProfessional}
-          paymentNotice={vm.t.paymentNotice}
-          onClose={() => vm.setBookingProfessional(null)}
-          onConfirm={vm.requestAppointment}
-        />
-      )}
+        {vm.bookingProfessional && (
+          <AppointmentRequestModal
+            professional={vm.bookingProfessional}
+            paymentNotice={vm.t.paymentNotice}
+            onClose={() => vm.setBookingProfessional(null)}
+            onConfirm={vm.requestAppointment}
+          />
+        )}
 
-      {vm.selectedResource && (
-        <ResourceReaderModal
-          resource={vm.selectedResource}
-          disclaimer={vm.t.educationalDisclaimer}
-          isSaved={vm.savedResourceIds.includes(vm.selectedResource.id)}
-          onToggleSave={vm.toggleSavedResource}
-          onClose={() => vm.setSelectedResource(null)}
-        />
-      )}
+        {vm.selectedResource && (
+          <ResourceReaderModal
+            resource={vm.selectedResource}
+            disclaimer={vm.t.educationalDisclaimer}
+            isSaved={vm.savedResourceIds.includes(vm.selectedResource.id)}
+            onToggleSave={vm.toggleSavedResource}
+            onClose={() => vm.setSelectedResource(null)}
+          />
+        )}
 
-      {vm.emergencyModalOpen && (
-        <EmergencyModal
-          contacts={vm.emergencyContacts}
-          onClose={() => vm.setEmergencyModalOpen(false)}
-        />
-      )}
+        {vm.emergencyModalOpen && (
+          <EmergencyModal
+            contacts={vm.emergencyContacts}
+            onClose={() => vm.setEmergencyModalOpen(false)}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }

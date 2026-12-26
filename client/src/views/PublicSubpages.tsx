@@ -4,15 +4,20 @@ import {
   Check,
   ChevronDown,
   CircleHelp,
+  Eye,
   HeartPulse,
+  Lightbulb,
   PhoneCall,
   ShieldCheck,
+  Target,
+  Users,
 } from 'lucide-react';
 import {
   EMPTY_SITE_CONTENT,
   NSANGIZA_ASSETS,
   type EmergencyContact,
   type PageId,
+  type PublicStaffProfile,
   type ServiceCategory,
   type SiteContentConfig,
 } from '../models/nsangizaModels';
@@ -47,6 +52,8 @@ const ABOUT_FAQS = [
       'No. Nsangiza Hub does not provide emergency response. If you are in immediate danger or facing an urgent medical crisis, contact local emergency services directly.',
   },
 ] as const;
+
+const FOUNDER_NAME = 'Jean Yabese Uwineza';
 
 function SlantedSubHero({
   title,
@@ -99,13 +106,20 @@ export function AboutView({
   t,
   siteContent = EMPTY_SITE_CONTENT,
   emergencyContacts = [],
+  publishedStaff = [],
   onNavigate,
 }: {
   t: TranslationPack;
   siteContent?: SiteContentConfig;
   emergencyContacts?: EmergencyContact[];
+  publishedStaff?: PublicStaffProfile[];
   onNavigate: (page: PageId, options?: { category?: 'ALL' | ServiceCategory }) => void;
 }) {
+  const founderProfile = publishedStaff.find(
+    (staff) => staff.fullName.trim().toLowerCase() === FOUNDER_NAME.toLowerCase()
+  );
+  const otherTeamProfiles = publishedStaff.filter((staff) => staff !== founderProfile);
+
   return (
     <div>
       <SlantedSubHero
@@ -118,16 +132,13 @@ export function AboutView({
       <section className="mx-auto max-w-[1140px] px-5 py-20 sm:px-8 lg:py-24">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
           <Reveal variant="fade-right" className="lg:col-span-7">
-            {siteContent.aboutHeading && (
-              <h2 className="text-[32px] font-normal text-[#0d210b]">
-                {siteContent.aboutHeading}
-              </h2>
-            )}
-            {siteContent.aboutBody && (
-              <p className="mt-4 text-[16px] leading-[1.75] text-[#3a4f38]">
-                {siteContent.aboutBody}
-              </p>
-            )}
+            <h2 className="text-[32px] font-normal text-[#0d210b]">
+              {siteContent.aboutHeading || 'About Nsangiza Hub'}
+            </h2>
+            <p className="mt-4 text-[16px] leading-[1.75] text-[#3a4f38]">
+              {siteContent.aboutBody ||
+                'Nsangiza Hub is a Rwanda-focused platform connecting people with mental-health professionals, wellbeing resources, and practical business advisory in one accessible place.'}
+            </p>
             {(siteContent.aboutHighlights ?? []).length > 0 && (
               <ul className="mt-6 space-y-3 text-[15px] text-[#283e26]">
                 {(siteContent.aboutHighlights ?? []).map((line) => (
@@ -192,6 +203,167 @@ export function AboutView({
             </div>
           </Reveal>
         </div>
+      </section>
+
+      <section
+        aria-labelledby="about-story-heading"
+        className="bg-[#f7fcf6] px-5 py-16 sm:px-8 lg:py-20"
+      >
+        <div className="mx-auto max-w-[1140px]">
+          <Reveal variant="fade-up">
+            <div className="mx-auto max-w-[760px] text-center">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#458f38]">
+                Our story · Founded 2026
+              </p>
+              <h2
+                id="about-story-heading"
+                className="mt-3 text-[32px] font-normal text-[#0d210b]"
+              >
+                Support and guidance, brought together
+              </h2>
+              <p className="mt-4 text-[16px] leading-[1.75] text-[#3a4f38]">
+                Founded in 2026 by {FOUNDER_NAME}, Founder and CEO, Nsangiza Hub
+                helps people in Rwanda find mental-health support, wellbeing
+                resources, and business guidance through one connected platform.
+              </p>
+            </div>
+          </Reveal>
+
+          <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3">
+            {[
+              {
+                title: 'The problem',
+                description:
+                  'Finding trusted mental-health support or practical business advice can be difficult when information and services are spread across different places.',
+                Icon: Target,
+              },
+              {
+                title: 'Our solution',
+                description:
+                  'Nsangiza Hub brings professional directories, appointment options, wellbeing check-ins, learning resources, and business advisory into one platform.',
+                Icon: Lightbulb,
+              },
+              {
+                title: 'Our vision',
+                description:
+                  'We envision a Rwanda where people and organizations can more easily find support, strengthen wellbeing, and grow with confidence.',
+                Icon: Eye,
+              },
+            ].map(({ title, description, Icon }) => (
+              <Reveal key={title} variant="fade-up">
+                <article className="h-full rounded-bl-[32px] border border-[#dcebdd] bg-white p-7 shadow-[0_8px_24px_rgba(13,33,11,0.04)]">
+                  <Icon className="h-7 w-7 text-[#5db14d]" aria-hidden="true" />
+                  <h3 className="mt-4 text-[20px] font-medium text-[#173812]">
+                    {title}
+                  </h3>
+                  <p className="mt-2 text-[14px] leading-[1.7] text-[#3a4f38]">
+                    {description}
+                  </p>
+                </article>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section
+        aria-labelledby="about-team-heading"
+        className="mx-auto max-w-[1140px] px-5 py-16 sm:px-8 lg:py-20"
+      >
+        <Reveal variant="fade-up">
+          <div className="mb-8">
+            <div className="flex items-center gap-3">
+              <Users className="h-7 w-7 text-[#5db14d]" aria-hidden="true" />
+              <h2
+                id="about-team-heading"
+                className="text-[30px] font-normal text-[#0d210b]"
+              >
+                Our Team
+              </h2>
+            </div>
+            <p className="mt-2 text-[15px] leading-[1.7] text-[#4a5e48]">
+              Meet the founder and the people helping bring Nsangiza Hub’s
+              mission to life.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <article className="overflow-hidden rounded-bl-[36px] border border-[#e0efe0] bg-white shadow-[0_12px_30px_rgba(13,33,11,0.07)]">
+              <div className="flex h-[200px] items-center justify-center bg-gradient-to-br from-[#e8f8e8] to-[#c7ebc5]">
+                {founderProfile?.imageUrl ? (
+                  <SafeImage
+                    src={founderProfile.imageUrl}
+                    alt={FOUNDER_NAME}
+                    className="h-full w-full object-cover object-top"
+                    fallbackLabel={FOUNDER_NAME}
+                    maxWidth={640}
+                  />
+                ) : (
+                  <span className="flex h-24 w-24 items-center justify-center rounded-full bg-[#173812] text-[28px] font-semibold text-white">
+                    JY
+                  </span>
+                )}
+              </div>
+              <div className="p-6">
+                <h3 className="text-[19px] font-semibold text-[#0d210b]">
+                  {FOUNDER_NAME}
+                </h3>
+                <p className="mt-1 text-[14px] font-medium text-[#458f38]">
+                  Founder &amp; CEO
+                </p>
+                <p className="mt-3 text-[14px] leading-[1.7] text-[#3a4f38]">
+                  Founded Nsangiza Hub in 2026 to connect people with support
+                  and practical guidance.
+                </p>
+              </div>
+            </article>
+
+            {otherTeamProfiles.map((staff) => (
+              <article
+                key={staff.id}
+                className="overflow-hidden rounded-bl-[36px] border border-[#e0efe0] bg-white shadow-[0_12px_30px_rgba(13,33,11,0.07)]"
+              >
+                <div className="h-[200px] overflow-hidden bg-gradient-to-br from-[#e8f8e8] to-[#c7ebc5]">
+                  {staff.imageUrl ? (
+                    <SafeImage
+                      src={staff.imageUrl}
+                      alt={staff.fullName}
+                      className="h-full w-full object-cover object-top"
+                      fallbackLabel={staff.fullName}
+                      maxWidth={640}
+                    />
+                  ) : (
+                    <div className="flex h-full items-center justify-center text-[32px] font-semibold text-[#173812]">
+                      {staff.fullName
+                        .split(' ')
+                        .filter(Boolean)
+                        .slice(0, 2)
+                        .map((part) => part[0]?.toUpperCase() ?? '')
+                        .join('')}
+                    </div>
+                  )}
+                </div>
+                <div className="p-6">
+                  <h3 className="text-[19px] font-semibold text-[#0d210b]">
+                    {staff.fullName}
+                  </h3>
+                  <p className="mt-1 text-[14px] font-medium text-[#458f38]">
+                    {staff.roleTitle}
+                  </p>
+                  {staff.department && (
+                    <p className="mt-1 text-[12px] font-medium uppercase tracking-[0.08em] text-[#71816f]">
+                      {staff.department}
+                    </p>
+                  )}
+                  {staff.bio && (
+                    <p className="mt-3 text-[14px] leading-[1.7] text-[#3a4f38]">
+                      {staff.bio}
+                    </p>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        </Reveal>
       </section>
 
       <section

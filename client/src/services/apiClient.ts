@@ -604,7 +604,7 @@ export const apiClient = {
     return apiRequest<UploadedImageResponse>('/uploads/image', {
       method: 'POST',
       body: formData,
-      timeoutMs: 45000,
+      timeoutMs: 90000,
       retryOnUnauthorized: false,
     });
   },

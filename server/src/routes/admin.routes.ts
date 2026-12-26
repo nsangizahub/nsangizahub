@@ -63,7 +63,10 @@ router.patch(
 );
 
 // ---------- Site content ----------
-const contentSchema = z.object({ content: z.record(z.unknown()), label: z.string().max(120).optional() });
+const contentSchema = z.object({
+  content: z.record(z.string(), z.unknown()),
+  label: z.string().max(120).optional(),
+});
 
 const SITE_CONTENT_STRING_KEYS = [
   'heroEyebrow',

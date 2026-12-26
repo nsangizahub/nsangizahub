@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Cloud, ImagePlus, Link2, Loader2, Trash2 } from 'lucide-react';
 import { optimizeCloudinaryUrl, uploadImageToCloudinary } from '../../services/cloudinary';
 
@@ -21,12 +21,12 @@ export function CloudinaryImageUploader({
   aspectClass = 'aspect-[16/9]',
   compact = false,
 }: CloudinaryImageUploaderProps) {
+  const inputId = useId();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [statusNote, setStatusNote] = useState<string | null>(null);
   const [showUrlInput, setShowUrlInput] = useState(false);
-  const cloudReady = true;
 
   const handleFileChange = async (file: File | undefined) => {
     if (!file) return;
@@ -60,10 +60,15 @@ export function CloudinaryImageUploader({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <label className="text-[12.5px] font-medium text-[#173812]">{label}</label>
+        <label
+          htmlFor={`${inputId}-file`}
+          className="text-[12.5px] font-medium text-[#173812]"
+        >
+          {label}
+        </label>
         <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#4a5e48]">
           <Cloud className="h-3.5 w-3.5 text-[#458f38]" aria-hidden="true" />
-          {cloudReady ? 'Cloudinary CDN' : 'Auto-optimized'}
+          Image upload
         </span>
       </div>
 
@@ -95,6 +100,7 @@ export function CloudinaryImageUploader({
         <div className="flex flex-wrap items-center gap-2">
           <input
             ref={fileInputRef}
+            id={`${inputId}-file`}
             type="file"
             accept="image/jpeg,image/png,image/webp,image/gif"
             className="hidden"
@@ -138,20 +144,30 @@ export function CloudinaryImageUploader({
       </div>
 
       {showUrlInput && (
-        <input
-          type="url"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder="https://res.cloudinary.com/.../image/upload/..."
-          className="h-[36px] w-full rounded-[6px] border border-[#cfe2ce] bg-white px-3 text-[12.5px] focus:border-[#5db14d] focus:outline-none"
-        />
+        <>
+          <label htmlFor={`${inputId}-url`} className="sr-only">
+            {label} image URL
+          </label>
+          <input
+            id={`${inputId}-url`}
+            type="url"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            placeholder="https://res.cloudinary.com/.../image/upload/..."
+            className="h-[36px] w-full rounded-[6px] border border-[#cfe2ce] bg-white px-3 text-[12.5px] focus:border-[#5db14d] focus:outline-none"
+          />
+        </>
       )}
 
       {statusNote && (
-        <p className="text-[11.5px] font-medium text-[#3d7b32]">{statusNote}</p>
+        <p role="status" className="text-[11.5px] font-medium text-[#3d7b32]">
+          {statusNote}
+        </p>
       )}
       {error && (
-        <p className="text-[11.5px] font-medium text-rose-700">{error}</p>
+        <p role="alert" className="text-[11.5px] font-medium text-rose-700">
+          {error}
+        </p>
       )}
     </div>
   );

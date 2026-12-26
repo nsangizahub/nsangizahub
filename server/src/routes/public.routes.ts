@@ -26,7 +26,7 @@ export async function getSiteContent(): Promise<Record<string, unknown>> {
 export async function getLegalSections(docType: 'privacy' | 'terms') {
   const docs = await LegalSection.find({ docType }).sort({ _id: 1 }).lean();
   return docs.map((doc) => {
-    const { _id, ...rest } = doc as Record<string, unknown>;
+    const { _id, ...rest } = doc;
     return rest;
   });
 }

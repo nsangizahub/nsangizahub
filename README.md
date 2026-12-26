@@ -7,9 +7,26 @@ The repository is an npm-workspaces monorepo with two workspaces:
 - `client/` — React 19 + Vite 8 + Tailwind CSS v4 SPA (PWA, SEO, and public + workspace UI).
 - `server/` — Express 4 + MongoDB/Mongoose + JWT auth + WebSocket realtime + Cloudinary uploads + SEO/SSR meta injection.
 
+## Brand palette
+
+The interface uses Poppins and the green, forest, and mint palette defined in `client/src/index.css`:
+
+| Color | Hex | Use |
+| --- | --- | --- |
+| Leaf green | `#5DB14D` | Primary actions and brand accents |
+| Leaf hover | `#4EA03F` | Hover state for primary actions |
+| Forest | `#0D210B` | Main text and dark backgrounds |
+| Pine | `#173812` | Secondary actions and strong brand surfaces |
+| Pine hover | `#102A0C` | Hover state for pine actions |
+| Soft mint | `#E8F8E8` | Light backgrounds |
+| Deep mint | `#D4F0D3` | Secondary mint surfaces |
+| Sage text | `#4A5E48` | Supporting text |
+| Sage dot | `#C3E6C0` | Decorative dot patterns |
+| White | `#FFFFFF` | Main page and card surfaces |
+
 ## Quick start
 
-Prerequisites: Node.js 20+, npm 10+, and a MongoDB connection string (local MongoDB or MongoDB Atlas). Cloudinary is optional for local development.
+Prerequisites: Node.js 20.19+, npm 10+, and a MongoDB connection string (local MongoDB or MongoDB Atlas). Cloudinary is optional for local development, but required to use image uploads.
 
 ```bash
 npm install
@@ -72,7 +89,7 @@ Cross-site refresh cookies require HTTPS on both hosts; `https://nsangizahub.rw`
 | `COOKIE_SAMESITE`, `COOKIE_SECURE` | Refresh cookie attributes. |
 | `SITE_URL` | Canonical public origin used for SEO, OG URLs, sitemap, and robots (default `https://nsangizahub.rw`). |
 | `CLIENT_ORIGINS` | Comma-separated CORS allowlist (default `https://nsangizahub.rw`). |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_FOLDER` | Server-side Cloudinary uploads. Without them, uploads return a validated data URL fallback. |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_FOLDER` | Server-side Cloudinary image uploads. All three credentials are required; without them, `POST /api/uploads/image` returns `503`. |
 | `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | Optional call-token issuance; without them call tokens return peer preview metadata. |
 | `SERVE_CLIENT`, `CLIENT_DIST` | Serve built SPA from `client/dist` (defaults `true`, `../client/dist`). |
 
@@ -85,6 +102,10 @@ There are no seed scripts or seed-related environment variables. Fresh databases
 | `VITE_API_URL` | API base URL (default `https://hub-jn4e.onrender.com/api`). |
 | `VITE_SITE_URL` | Canonical public origin used for client-side meta tags (default `https://nsangizahub.rw`). |
 | `VITE_DEV_API_TARGET`, `VITE_DEV_WS_TARGET` | Optional Vite dev proxy overrides (defaults `https://hub-jn4e.onrender.com`, `wss://hub-jn4e.onrender.com`). |
+
+### Image uploads
+
+Image uploads require an authenticated user and configured Cloudinary credentials on the API service. The client resizes and compresses images before upload; the API accepts one JPEG, PNG, or WebP image up to 5 MB and stores it in Cloudinary. Configure `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` in Render before testing uploads. The endpoint returns an explicit error when storage is not configured; it does not save a data-URL fallback.
 
 ## Authentication and roles
 
@@ -134,7 +155,7 @@ The repository ships no demo/seed records or seed scripts. Fresh databases start
 - `routes/me.routes.ts` — role-aware dashboard: `SUPER_ADMIN` gets admin datasets; professionals get owned appointments/payments/threads; members get their private data only.
 - `routes/professionals.routes.ts` — public directory listing, professional onboarding/settings, availability, verification review (`SUPER_ADMIN` only for review).
 - `routes/consultation.routes.ts`, `payments.routes.ts`, `checkins.routes.ts` — private threads/messages, dual-side payment confirmation, check-ins. Admin flags are `SUPER_ADMIN` only.
-- `routes/uploads.routes.ts` — multer memory upload (5 MB, image MIME allowlist) to Cloudinary or data-URL fallback.
+- `routes/uploads.routes.ts` — authenticated, rate-limited multer upload (one JPEG/PNG/WebP image up to 5 MB) to configured Cloudinary storage.
 - `seo.ts` — per-path and per-entity meta injection for `/`, `/about`, `/services`, `/directory`, `/resources`, `/privacy`, `/terms`, WebPage/BreadcrumbList JSON-LD for indexable public routes, shared `?resource=`, `?seminar=`, `?book=`, `?pro=` links, plus dynamic sitemap from MongoDB.
 - `models/` — Mongoose schemas using string `id` unique keys (`_id` stripped in responses): `User`, `Professional`, `Appointment`, `Clinical` (check-ins, questions, messages, payments), `Content` (site content + platform settings), `RefreshSession`.
 
