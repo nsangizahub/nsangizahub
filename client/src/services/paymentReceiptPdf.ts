@@ -30,7 +30,7 @@ export interface PaymentReceiptMetadata {
 export function buildReceiptMetadata(input: PaymentReceiptInput): PaymentReceiptMetadata {
   const origin =
     input.websiteUrl ??
-    (typeof window !== 'undefined' ? window.location.origin : 'https://nsangizahub.rw');
+    (typeof window !== 'undefined' ? window.location.origin : 'https://www.nsangizahub.rw');
   const receiptNumber = `NH-RCP-${input.payment.reference.replace(/[^A-Z0-9]/gi, '').slice(-8).toUpperCase()}`;
   const issuedAt = new Date().toLocaleString('en-GB', {
     year: 'numeric',

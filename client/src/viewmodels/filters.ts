@@ -219,7 +219,7 @@ export function buildIcsContent(input: {
     'VERSION:2.0',
     'PRODID:-//Nsangiza Hub//Appointments & Seminars//EN',
     'BEGIN:VEVENT',
-    `UID:${cleanDate}-${pad(hh)}${pad(mm)}@nsangizahub.rw`,
+    `UID:${cleanDate}-${pad(hh)}${pad(mm)}@www.nsangizahub.rw`,
     `DTSTART:${dtStart}`,
     `DTEND:${dtEnd}`,
     `SUMMARY:${escapeText(input.title)}`,

@@ -516,7 +516,7 @@ test('client routes map public pages to clean paths on the canonical domain', as
   const { SITE_URL, pageFromPathname, pathForPage, absoluteSiteUrl } = await import(
     '../services/routes.ts'
   );
-  assert.equal(SITE_URL, 'https://nsangizahub.rw');
+  assert.equal(SITE_URL, 'https://www.nsangizahub.rw');
   assert.equal(pageFromPathname('/'), 'home');
   assert.equal(pageFromPathname('/about'), 'about');
   assert.equal(pageFromPathname('/services/'), 'services');
@@ -527,8 +527,8 @@ test('client routes map public pages to clean paths on the canonical domain', as
   assert.equal(pageFromPathname('/workspace'), 'workspace');
   assert.equal(pageFromPathname('/unknown-path'), 'home');
   assert.equal(pathForPage('directory'), '/directory');
-  assert.equal(absoluteSiteUrl('/directory'), 'https://nsangizahub.rw/directory');
-  assert.equal(absoluteSiteUrl('/'), 'https://nsangizahub.rw/');
+  assert.equal(absoluteSiteUrl('/directory'), 'https://www.nsangizahub.rw/directory');
+  assert.equal(absoluteSiteUrl('/'), 'https://www.nsangizahub.rw/');
 });
 
 test('optimizeCloudinaryUrl injects f_auto,q_auto transformations and ignores non-Cloudinary URLs', async () => {
@@ -760,7 +760,7 @@ test('shareLinks resolves absolute og:image URLs and builds shareable deep links
     '../services/shareLinks.ts'
   );
 
-  const origin = 'https://nsangizahub.rw';
+  const origin = 'https://www.nsangizahub.rw';
   // Uploaded Cloudinary image gets optimized to w_1200 for crisp social cards
   assert.equal(
     resolveAbsoluteOgImage(
@@ -772,23 +772,23 @@ test('shareLinks resolves absolute og:image URLs and builds shareable deep links
   // Relative image resolves to absolute URL
   assert.equal(
     resolveAbsoluteOgImage('/uploads/book-cover.png', origin),
-    'https://nsangizahub.rw/uploads/book-cover.png'
+    'https://www.nsangizahub.rw/uploads/book-cover.png'
   );
   // Empty or data URL falls back safely to the 1200x630 brand OG card
-  assert.equal(resolveAbsoluteOgImage('', origin), 'https://nsangizahub.rw/og-image.jpg');
+  assert.equal(resolveAbsoluteOgImage('', origin), 'https://www.nsangizahub.rw/og-image.jpg');
   assert.equal(
     resolveAbsoluteOgImage('data:image/jpeg;base64,abc123', origin),
-    'https://nsangizahub.rw/og-image.jpg'
+    'https://www.nsangizahub.rw/og-image.jpg'
   );
   // Default origin is the canonical site domain
-  assert.equal(resolveAbsoluteOgImage(''), 'https://nsangizahub.rw/og-image.jpg');
+  assert.equal(resolveAbsoluteOgImage(''), 'https://www.nsangizahub.rw/og-image.jpg');
   assert.equal(
     buildShareUrl('resource', 'res-1'),
-    'https://nsangizahub.rw/?resource=res-1'
+    'https://www.nsangizahub.rw/?resource=res-1'
   );
 
   const shareUrl = buildShareUrl('resource', 'res-1', origin);
-  assert.equal(shareUrl, 'https://nsangizahub.rw/?resource=res-1');
+  assert.equal(shareUrl, 'https://www.nsangizahub.rw/?resource=res-1');
   const social = buildSocialShareLinks(shareUrl, 'Managing Stress');
   assert.ok(social.whatsapp.includes('wa.me'));
   assert.ok(social.linkedin.includes('linkedin.com'));
@@ -823,7 +823,7 @@ test('page structured data builds WebPage and BreadcrumbList graphs for indexabl
     pageId: 'directory',
     title: 'Find Verified Professionals in Rwanda | Nsangiza Hub',
     description: 'Browse verified professionals across Rwanda.',
-    url: 'https://nsangizahub.rw/directory',
+    url: 'https://www.nsangizahub.rw/directory',
     language: 'rw',
   });
   if (!directorySchema) throw new Error('Expected directory structured data');
@@ -832,17 +832,17 @@ test('page structured data builds WebPage and BreadcrumbList graphs for indexabl
   const breadcrumb = graph.find((node) => node['@type'] === 'BreadcrumbList');
   if (!webPage || !breadcrumb) throw new Error('Expected WebPage and BreadcrumbList nodes');
 
-  assert.equal(webPage['@id'], 'https://nsangizahub.rw/directory#webpage');
-  assert.equal(webPage.url, 'https://nsangizahub.rw/directory');
+  assert.equal(webPage['@id'], 'https://www.nsangizahub.rw/directory#webpage');
+  assert.equal(webPage.url, 'https://www.nsangizahub.rw/directory');
   assert.equal(webPage.inLanguage, 'rw');
-  assert.deepEqual(webPage.isPartOf, { '@id': 'https://nsangizahub.rw/#website' });
+  assert.deepEqual(webPage.isPartOf, { '@id': 'https://www.nsangizahub.rw/#website' });
 
   const breadcrumbItems = breadcrumb.itemListElement as { name: string; item: string }[];
   assert.deepEqual(
     breadcrumbItems.map((item) => [item.name, item.item]),
     [
-      ['Home', 'https://nsangizahub.rw/'],
-      ['Find a Professional', 'https://nsangizahub.rw/directory'],
+      ['Home', 'https://www.nsangizahub.rw/'],
+      ['Find a Professional', 'https://www.nsangizahub.rw/directory'],
     ]
   );
 
@@ -850,7 +850,7 @@ test('page structured data builds WebPage and BreadcrumbList graphs for indexabl
     pageId: 'home',
     title: 'Nsangiza Hub – Mental Health & Business Care Rwanda',
     description: 'Support across Rwanda.',
-    url: 'https://nsangizahub.rw/',
+    url: 'https://www.nsangizahub.rw/',
   });
   if (!homeSchema) throw new Error('Expected home structured data');
   const homeBreadcrumb = homeSchema['@graph'].find(
@@ -864,7 +864,7 @@ test('page structured data builds WebPage and BreadcrumbList graphs for indexabl
       pageId: 'workspace',
       title: 'Workspace | Nsangiza Hub',
       description: 'Private workspace.',
-      url: 'https://nsangizahub.rw/workspace',
+      url: 'https://www.nsangizahub.rw/workspace',
     }),
     null
   );
@@ -886,7 +886,7 @@ test('public sitemap covers every indexable top-level page and robots blocks pri
   assert.equal(indexablePages.length, 7);
   for (const page of indexablePages) {
     assert.ok(
-      sitemap.includes(`<loc>https://nsangizahub.rw${PAGE_PATHS[page]}</loc>`),
+      sitemap.includes(`<loc>https://www.nsangizahub.rw${PAGE_PATHS[page]}</loc>`),
       `Missing sitemap entry for ${page}`
     );
   }
@@ -898,7 +898,7 @@ test('public sitemap covers every indexable top-level page and robots blocks pri
   assert.ok(robots.includes('Disallow: /workspace'));
   assert.ok(robots.includes('Disallow: /api/'));
   assert.ok(robots.includes('Disallow: /admin'));
-  assert.ok(robots.includes('Sitemap: https://nsangizahub.rw/sitemap.xml'));
+  assert.ok(robots.includes('Sitemap: https://www.nsangizahub.rw/sitemap.xml'));
 });
 
 test('selectDynamicCheckInQuestions picks 5 varied domain-distinct questions per user/round', async () => {

@@ -111,7 +111,7 @@ export function buildSystemReportSummary(input: {
 }
 
 function getSiteOrigin(): string {
-  return typeof window !== 'undefined' ? window.location.origin : 'https://nsangizahub.rw';
+  return typeof window !== 'undefined' ? window.location.origin : 'https://www.nsangizahub.rw';
 }
 
 function getTimestamp(): string {

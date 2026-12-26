@@ -4,6 +4,19 @@
   "installCommand": "npm ci --include=dev",
   "buildCommand": "npm run build -w client",
   "outputDirectory": "client/dist",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "nsangizahub.rw"
+        }
+      ],
+      "destination": "https://www.nsangizahub.rw/:path*",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/(.*)",

@@ -52,8 +52,11 @@ export const env = {
   refreshTokenDays: Number(process.env.REFRESH_TOKEN_DAYS ?? 7) || 7,
   cookieSameSite: (process.env.COOKIE_SAMESITE as 'lax' | 'strict' | 'none') || 'lax',
   cookieSecure: bool(process.env.COOKIE_SECURE, isProd),
-  siteUrl: (process.env.SITE_URL || 'https://nsangizahub.rw').trim().replace(/\/+$/, ''),
-  clientOrigins: list(process.env.CLIENT_ORIGINS, ['https://nsangizahub.rw']),
+  siteUrl: (process.env.SITE_URL || 'https://www.nsangizahub.rw').trim().replace(/\/+$/, ''),
+  clientOrigins: list(process.env.CLIENT_ORIGINS, [
+    'https://www.nsangizahub.rw',
+    'https://nsangizahub.rw',
+  ]),
   cloudinary: {
     cloudName: (process.env.CLOUDINARY_CLOUD_NAME || '').trim(),
     apiKey: (process.env.CLOUDINARY_API_KEY || '').trim(),

@@ -4,4 +4,4 @@ Disallow: /workspace
 Disallow: /api/
 Disallow: /admin
 
-Sitemap: https://nsangizahub.rw/sitemap.xml
+Sitemap: https://www.nsangizahub.rw/sitemap.xml
