@@ -72,6 +72,8 @@ interface RequestOptions {
   retryOnUnauthorized?: boolean;
 }
 
+const AUTH_REQUEST_TIMEOUT_MS = 90_000;
+
 const AUTH_NO_RETRY = [
   '/auth/login',
   '/auth/register',
@@ -375,6 +377,7 @@ export const apiClient = {
     const res = await apiRequest<AuthResponse>('/auth/login', {
       method: 'POST',
       body: { email: email.trim().toLowerCase(), password },
+      timeoutMs: AUTH_REQUEST_TIMEOUT_MS,
     });
     setAccessToken(res.token ?? res.accessToken ?? null);
     return res.user;
@@ -384,6 +387,7 @@ export const apiClient = {
     const res = await apiRequest<AuthResponse>('/auth/superadmin/login', {
       method: 'POST',
       body: { email: email.trim().toLowerCase(), password },
+      timeoutMs: AUTH_REQUEST_TIMEOUT_MS,
     });
     setAccessToken(res.token ?? res.accessToken ?? null);
     return res.user;
@@ -397,6 +401,7 @@ export const apiClient = {
         email: payload.email.trim().toLowerCase(),
         password: payload.password,
       },
+      timeoutMs: AUTH_REQUEST_TIMEOUT_MS,
     });
     setAccessToken(res.token ?? res.accessToken ?? null);
     return res.user;
@@ -406,6 +411,7 @@ export const apiClient = {
     const res = await apiRequest<AuthResponse>('/auth/register', {
       method: 'POST',
       body: authRequest(payload),
+      timeoutMs: AUTH_REQUEST_TIMEOUT_MS,
     });
     setAccessToken(res.token ?? res.accessToken ?? null);
     return res.user;
