@@ -31,11 +31,11 @@ Prerequisites: Node.js 20.19+, npm 10+, and a MongoDB connection string (local M
 ```bash
 npm install
 cp server/.env.example server/.env   # edit MONGODB_URI and secrets
-cp client/.env.example client/.env   # points the SPA at https://hub-jn4e.onrender.com/api
+cp client/.env.example client/.env   # uses /api (proxied locally and by Vercel)
 npm run dev                          # client on :3000, API on :5000
 ```
 
-Open `https://www.nsangizahub.rw` in production (the apex domain redirects to `www`; local dev: `http://localhost:3000`). The client uses the Render API at `https://hub-jn4e.onrender.com/api` (WebSocket `wss://hub-jn4e.onrender.com`). Vite proxy targets default to `https://hub-jn4e.onrender.com` and `wss://hub-jn4e.onrender.com`. On a fresh database, open the footer **Admin** (lock icon) entry and register a Super Admin—registration is open by default and can be disabled or re-enabled by a signed-in Super Admin in the Admin Console (**Users** tab)—then configure content and staff from the Admin Console.
+Open `https://www.nsangizahub.rw` in production (the apex domain redirects to `www`; local dev: `http://localhost:3000`). The client calls the same-origin `/api` path: Vite proxies it locally, and Vercel rewrites `/api/*` to the Render API at `https://hub-jn4e.onrender.com/api`, so browsers do not need to resolve the Render host directly. WebSocket chat connects to `wss://hub-jn4e.onrender.com` on the public site (or the Vite `/ws` proxy locally). On a fresh database, open the footer **Admin** (lock icon) entry and register a Super Admin—registration is open by default and can be disabled or re-enabled by a signed-in Super Admin in the Admin Console (**Users** tab)—then configure content and staff from the Admin Console.
 
 ### Production build
 
@@ -51,7 +51,7 @@ Set `NODE_ENV=production`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` (both 32+ c
 The repository ships deployment configs for a split deployment:
 
 - **Render** (`render.yaml`) runs the Express API + WebSocket server (`server/`) at `https://hub-jn4e.onrender.com`, built with npm workspaces from the repository root.
-- **Vercel** (`vercel.json`) builds and serves the Vite SPA (`client/`) at `https://www.nsangizahub.rw`; the apex host redirects to `www`, with SPA fallback rewrites to `index.html` for clean routes (`/about`, `/directory`, `/workspace`, ...).
+- **Vercel** (`vercel.json`) builds and serves the Vite SPA (`client/`) at `https://www.nsangizahub.rw`; the apex host redirects to `www`, `/api/*` rewrites to the Render API, and SPA fallback rewrites to `index.html` for clean routes (`/about`, `/directory`, `/workspace`, ...).
 
 ### 1. Render (API + WebSocket)
 
@@ -67,14 +67,15 @@ The repository ships deployment configs for a split deployment:
 
 ### 2. Vercel (SPA)
 
-1. In Vercel, import the same repository. Keep the Root Directory at the repository root so the workspace-aware `vercel.json` applies (`npm run build -w client`, output `client/dist`).
+1. In Vercel, import the same repository. Keep the Root Directory at the repository root so the workspace-aware `vercel.json` applies (`npm run build -w client`, output `client/dist`). The config rewrites `/api/*` to `https://hub-jn4e.onrender.com/api/*` before the SPA fallback.
 2. Add build-time environment variables in **Project Settings → Environment Variables**:
-   - `VITE_API_URL` = `https://hub-jn4e.onrender.com/api` (include `/api`; WebSocket chat is derived from this host automatically).
+   - `VITE_API_URL` = `/api` (the canonical `www` and apex hosts always use `/api`; optional absolute overrides apply only to preview hosts).
    - `VITE_SITE_URL` = `https://www.nsangizahub.rw`.
+   - Optional `VITE_WS_URL` = `wss://hub-jn4e.onrender.com` if chat should not use the default Render WebSocket origin.
 3. Deploy. Add both `https://www.nsangizahub.rw` and `https://nsangizahub.rw` as custom domains in Vercel, and set `www.nsangizahub.rw` as the primary domain. Make sure every frontend origin is listed in Render's `CLIENT_ORIGINS` (Render restarts automatically when env vars change).
-4. Redeploy on Vercel whenever `VITE_API_URL` or `VITE_SITE_URL` changes, because Vite inlines them at build time.
+4. Redeploy on Vercel whenever `VITE_API_URL`, `VITE_SITE_URL`, or `VITE_WS_URL` changes, because Vite inlines public env vars at build time.
 
-Cross-site refresh cookies require HTTPS on both hosts; `https://www.nsangizahub.rw` and `https://hub-jn4e.onrender.com` provide this automatically. If you instead want one service to serve both SPA and API, deploy the whole repo on Render with `SERVE_CLIENT=true` and run `npm run build && npm run start`.
+Because `/api/*` is proxied under `https://www.nsangizahub.rw`, refresh cookies are first-party in production and work without cross-site cookie restrictions. Render Free instances wake in about a minute; the client keeps bootstrap and auth requests open for up to 90 seconds, retries Render's loading page, and Vercel's external-rewrite timeout is 120 seconds. Direct API and WebSocket calls still require HTTPS; Render provides it automatically. If you instead want one service to serve both SPA and API, deploy the whole repo on Render with `SERVE_CLIENT=true` and run `npm run build && npm run start`.
 
 ## Environment variables
 
@@ -99,7 +100,8 @@ There are no seed scripts or seed-related environment variables. Fresh databases
 
 | Variable | Purpose |
 | --- | --- |
-| `VITE_API_URL` | API base URL (default `https://hub-jn4e.onrender.com/api`). |
+| `VITE_API_URL` | API base path or URL (default `/api`; public `www`/apex hosts always use `/api` so Vercel proxies to Render). |
+| `VITE_WS_URL` | Optional WebSocket origin override (defaults to `wss://hub-jn4e.onrender.com` in production and the Vite `/ws` proxy locally). |
 | `VITE_SITE_URL` | Canonical public origin used for client-side meta tags (default `https://www.nsangizahub.rw`). |
 | `VITE_DEV_API_TARGET`, `VITE_DEV_WS_TARGET` | Optional Vite dev proxy overrides (defaults `https://hub-jn4e.onrender.com`, `wss://hub-jn4e.onrender.com`). |
 
@@ -137,10 +139,10 @@ The repository ships no demo/seed records or seed scripts. Fresh databases start
 ### Client (`client/src`)
 
 - `models/nsangizaModels.ts` — domain types, labels, static asset paths, and the empty site-content shape.
-- `services/apiClient.ts` — typed API client: in-memory access token, single-flight refresh via httpOnly cookie, automatic 401 retry, all endpoints (auth, superadmin auth, bootstrap, dashboard, appointments, messages, payments, check-ins, uploads, admin).
+- `services/apiClient.ts` — typed API client: same-origin `/api` default with Vercel/Render cold-start retries and 90s bootstrap/auth timeouts, in-memory access token, single-flight refresh via httpOnly cookie, automatic 401 retry, all endpoints (auth, superadmin auth, bootstrap, dashboard, appointments, messages, payments, check-ins, uploads, admin).
 - `services/realtimeChat.ts` — authenticated WebSocket connection for live consultation broadcast/receive; sending is REST-based with optimistic UI + echo dedupe.
 - `services/routes.ts`, `services/shareLinks.ts`, `services/seo.ts` — clean path routing (`/about`, `/directory`, ...), canonical/OG/Twitter locale updates for `SITE_URL`, per-page SEO metadata, and WebPage/BreadcrumbList JSON-LD generation.
-- `services/cloudinary.ts` — client-side image compression + server upload (`POST /api/uploads/image`) with data-URL fallback.
+- `services/cloudinary.ts` — client-side image compression + server upload (`POST /api/uploads/image`); the API requires configured Cloudinary storage.
 - `viewmodels/useNsangizaViewModel.ts` — single React view-model wiring bootstrap/dashboard data, auth, navigation/history, chat, payments, and every admin mutation to the API.
 - `viewmodels/filters.ts` — pure role/access/transition/registration helpers, including `canRoleAccessPlatformArea` (admin areas are `SUPER_ADMIN` only).
 - `views/` — public pages, workspace shell, dashboard panels, `AuthModal` (standard + `superadmin` variants), compact left-side `LanguageSwitcher` (desktop rail + mobile strip), and SEO-aware shell.

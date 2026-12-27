@@ -184,6 +184,22 @@ export interface SiteContentConfig {
   aboutHighlights: string[];
   servicesTitle: string;
   servicesSubtitle: string;
+  partners: PartnerItem[];
+  testimonials: TestimonialItem[];
+}
+
+export interface PartnerItem {
+  id: string;
+  name: string;
+  logoUrl: string;
+  websiteUrl: string;
+}
+
+export interface TestimonialItem {
+  id: string;
+  name: string;
+  role?: string;
+  quote: string;
 }
 
 export interface AppointmentItem {
@@ -502,4 +518,6 @@ export const EMPTY_SITE_CONTENT: SiteContentConfig = {
   aboutHighlights: [],
   servicesTitle: '',
   servicesSubtitle: '',
+  partners: [],
+  testimonials: [],
 };

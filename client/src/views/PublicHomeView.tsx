@@ -7,6 +7,7 @@ import {
   HeartPulse,
   Mail,
   MapPin,
+  Quote,
   ShieldCheck,
   Users,
 } from 'lucide-react';
@@ -564,6 +565,90 @@ export function PublicHomeView({
           </Reveal>
         </div>
       </section>
+
+      {(cms.partners ?? []).length > 0 && (
+        <section
+          aria-labelledby="home-partners-heading"
+          className="mx-auto max-w-[1180px] px-5 pb-16 pt-8 sm:px-8"
+        >
+          <Reveal variant="fade-up">
+            <h2
+              id="home-partners-heading"
+              className="text-center text-[clamp(1.75rem,3vw,2.4rem)] font-normal text-[#0d210b]"
+            >
+              Our partners
+            </h2>
+            <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+              {cms.partners.map((partner) => (
+                <a
+                  key={partner.id}
+                  href={partner.websiteUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Visit ${partner.name} website (opens in a new tab)`}
+                  className="group flex min-h-[150px] flex-col items-center justify-center gap-3 rounded-[12px] border border-[#e1efe0] bg-white p-5 text-center shadow-[0_8px_22px_rgba(13,33,11,0.05)] transition-all hover:-translate-y-1 hover:border-[#b9dbb6] hover:shadow-[0_14px_28px_rgba(13,33,11,0.09)]"
+                >
+                  <SafeImage
+                    src={partner.logoUrl}
+                    alt={`${partner.name} logo`}
+                    className="h-[72px] w-full object-contain"
+                    fallbackLabel={partner.name}
+                    maxWidth={500}
+                  />
+                  <span className="inline-flex items-center gap-1 text-[13px] font-medium text-[#173812]">
+                    {partner.name}
+                    <ExternalLink
+                      className="h-3 w-3 opacity-60 transition-opacity group-hover:opacity-100"
+                      aria-hidden="true"
+                    />
+                  </span>
+                </a>
+              ))}
+            </div>
+          </Reveal>
+        </section>
+      )}
+
+      {(cms.testimonials ?? []).length > 0 && (
+        <section
+          aria-labelledby="home-testimonials-heading"
+          className="bg-[#f4fbf3] px-5 py-16 sm:px-8"
+        >
+          <div className="mx-auto max-w-[1180px]">
+            <Reveal variant="fade-up">
+              <h2
+                id="home-testimonials-heading"
+                className="text-center text-[clamp(1.75rem,3vw,2.4rem)] font-normal text-[#0d210b]"
+              >
+                Testimonials
+              </h2>
+              <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+                {cms.testimonials.map((testimonial) => (
+                  <blockquote
+                    key={testimonial.id}
+                    className="flex h-full flex-col rounded-bl-[28px] border border-[#e1efe0] bg-white p-6 shadow-[0_8px_22px_rgba(13,33,11,0.05)]"
+                  >
+                    <Quote className="h-6 w-6 text-[#5db14d]" aria-hidden="true" />
+                    <p className="mt-4 flex-1 text-[14px] leading-[1.75] text-[#324630]">
+                      {testimonial.quote}
+                    </p>
+                    <footer className="mt-5 border-t border-[#ebf3ea] pt-3">
+                      <cite className="not-italic text-[13.5px] font-semibold text-[#173812]">
+                        {testimonial.name}
+                      </cite>
+                      {testimonial.role?.trim() && (
+                        <p className="mt-0.5 text-[12px] text-[#4a5e48]">
+                          {testimonial.role}
+                        </p>
+                      )}
+                    </footer>
+                  </blockquote>
+                ))}
+              </div>
+            </Reveal>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

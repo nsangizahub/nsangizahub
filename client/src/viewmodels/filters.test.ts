@@ -872,6 +872,22 @@ test('page structured data builds WebPage and BreadcrumbList graphs for indexabl
   assert.equal(NOINDEX_ROBOTS, 'noindex, nofollow');
 });
 
+test('Vercel serves the SPA but proxies /api to the Render API first', async () => {
+  const { readFileSync } = await import('node:fs');
+  const config = JSON.parse(
+    readFileSync(new URL('../../../vercel.json', import.meta.url), 'utf8')
+  ) as { rewrites: { source: string; destination: string }[] };
+
+  assert.deepEqual(config.rewrites[0], {
+    source: '/api/:path*',
+    destination: 'https://hub-jn4e.onrender.com/api/:path*',
+  });
+  assert.deepEqual(config.rewrites[config.rewrites.length - 1], {
+    source: '/(.*)',
+    destination: '/index.html',
+  });
+});
+
 test('public sitemap covers every indexable top-level page and robots blocks private areas', async () => {
   const { readFileSync } = await import('node:fs');
   const { PAGE_SEO } = await import('../services/seo.ts');

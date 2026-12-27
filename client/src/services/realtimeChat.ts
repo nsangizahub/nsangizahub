@@ -1,5 +1,5 @@
 import type { ConsultationMessage } from '../models/nsangizaModels';
-import { getAccessToken, getApiBaseUrl, isBackendConfigured } from './apiClient';
+import { getAccessToken, getWebSocketBaseUrl, isBackendConfigured } from './apiClient';
 
 export type SocketConnectionStatus =
   | 'CONNECTED'
@@ -11,17 +11,7 @@ type MessageListener = (message: ConsultationMessage) => void;
 type StatusListener = (status: SocketConnectionStatus) => void;
 
 function resolveSocketOrigin(): string {
-  const raw = getApiBaseUrl();
-  const absolute = /^https?:\/\//i.test(raw)
-    ? raw
-    : typeof window !== 'undefined'
-      ? new URL(raw, window.location.origin).toString()
-      : raw;
-  return absolute
-    .replace(/^http:\/\//i, 'ws://')
-    .replace(/^https:\/\//i, 'wss://')
-    .replace(/\/api\/?$/i, '')
-    .replace(/\/+$/i, '');
+  return getWebSocketBaseUrl();
 }
 
 /**

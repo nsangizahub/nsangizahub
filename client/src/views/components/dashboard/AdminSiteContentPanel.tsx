@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import {
   ArrowRight,
   BookOpen,
+  Building2,
   Check,
   CheckCircle2,
   ClipboardList,
@@ -29,6 +30,7 @@ import {
 import { optimizeCloudinaryUrl } from '../../../services/cloudinary';
 import { CloudinaryImageUploader } from '../CloudinaryImageUploader';
 import { AdminCheckInQuestionsPanel } from './AdminCheckInQuestionsPanel';
+import { AdminPartnersTestimonialsPanel } from './AdminPartnersTestimonialsPanel';
 
 interface AdminSiteContentPanelProps {
   siteContent: SiteContentConfig;
@@ -55,6 +57,7 @@ interface AdminSiteContentPanelProps {
 type CmsTab =
   | 'sections'
   | 'team'
+  | 'partners'
   | 'checkins'
   | 'pages'
   | 'contact'
@@ -343,6 +346,7 @@ export function AdminSiteContentPanel({
             [
               { id: 'sections', label: 'Home', icon: Globe },
               { id: 'team', label: 'Team Section', icon: Users },
+              { id: 'partners', label: 'Partners & Testimonials', icon: Building2 },
               { id: 'checkins', label: `Check-In Q&A (${checkInQuestions.length})`, icon: ClipboardList },
               { id: 'pages', label: 'About & Services', icon: FileText },
               { id: 'contact', label: 'Contact & Social', icon: Mail },
@@ -725,6 +729,13 @@ export function AdminSiteContentPanel({
             </article>
           </section>
         </div>
+      )}
+
+      {cmsTab === 'partners' && (
+        <AdminPartnersTestimonialsPanel
+          siteContent={siteContent}
+          onSaveSiteContent={onSaveSiteContent}
+        />
       )}
 
       {cmsTab === 'checkins' && (

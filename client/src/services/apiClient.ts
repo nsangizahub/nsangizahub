@@ -41,10 +41,50 @@ export function getAccessToken(): string | null {
   return inMemoryAccessToken;
 }
 
+const PUBLIC_SITE_HOSTS = new Set(['www.nsangizahub.rw', 'nsangizahub.rw']);
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
+const PRODUCTION_WS_ORIGIN = 'wss://hub-jn4e.onrender.com';
+
+function toWebSocketOrigin(value: string): string {
+  const normalized = value
+    .trim()
+    .replace(/^http:\/\//i, 'ws://')
+    .replace(/^https:\/\//i, 'wss://')
+    .replace(/\/api\/?$/i, '')
+    .replace(/\/ws\/?$/i, '')
+    .replace(/\/+$/i, '');
+  if (normalized.startsWith('/') && typeof window !== 'undefined') {
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    return `${protocol}//${window.location.host}${normalized}`.replace(/\/+$/, '');
+  }
+  return normalized;
+}
+
 export function getApiBaseUrl(): string {
+  if (typeof window !== 'undefined') {
+    const hostname = window.location.hostname.toLowerCase();
+    if (PUBLIC_SITE_HOSTS.has(hostname)) return '/api';
+  }
   const raw = (import.meta.env.VITE_API_URL as string | undefined) ?? '';
   const trimmed = raw.trim().replace(/\/+$/, '');
-  return trimmed || 'https://hub-jn4e.onrender.com/api';
+  return trimmed || '/api';
+}
+
+export function getWebSocketBaseUrl(): string {
+  const configured = ((import.meta.env.VITE_WS_URL as string | undefined) ?? '').trim();
+  if (configured) return toWebSocketOrigin(configured);
+
+  const apiBase = getApiBaseUrl();
+  if (/^https?:\/\//i.test(apiBase)) return toWebSocketOrigin(apiBase);
+
+  if (typeof window !== 'undefined') {
+    const hostname = window.location.hostname.toLowerCase();
+    if (LOCAL_HOSTS.has(hostname)) {
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      return `${protocol}//${window.location.host}`;
+    }
+  }
+  return PRODUCTION_WS_ORIGIN;
 }
 
 export function isBackendConfigured(): boolean {
@@ -72,7 +112,12 @@ interface RequestOptions {
   retryOnUnauthorized?: boolean;
 }
 
+const DEFAULT_REQUEST_TIMEOUT_MS = 25_000;
 const AUTH_REQUEST_TIMEOUT_MS = 90_000;
+const BOOTSTRAP_REQUEST_TIMEOUT_MS = 90_000;
+const RENDER_WAKEUP_RETRY_MS = 2_500;
+const RENDER_WAKEUP_STATUSES = new Set([200, 502, 503, 504]);
+const RENDER_WAKEUP_PATTERN = /Render\s*-\s*Application loading|Application loading|ROUTER_EXTERNAL_TARGET/i;
 
 const AUTH_NO_RETRY = [
   '/auth/login',
@@ -83,12 +128,82 @@ const AUTH_NO_RETRY = [
   '/auth/logout',
 ];
 
-async function readResponse(response: Response): Promise<unknown> {
-  const contentType = response.headers.get('content-type') ?? '';
+interface ParsedApiResponse {
+  response: Response;
+  data: unknown;
+  isJson: boolean;
+  raw: string;
+}
+
+async function readResponse(response: Response): Promise<ParsedApiResponse> {
+  const contentType = (response.headers.get('content-type') ?? '').toLowerCase();
+  const raw = await response.text().catch(() => '');
   if (contentType.includes('application/json')) {
-    return response.json().catch(() => null);
+    if (!raw) return { response, data: null, isJson: true, raw };
+    try {
+      return { response, data: JSON.parse(raw) as unknown, isJson: true, raw };
+    } catch {
+      return { response, data: raw, isJson: false, raw };
+    }
   }
-  return response.text().catch(() => '');
+  return { response, data: raw, isJson: false, raw };
+}
+
+function wait(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(new DOMException('Aborted', 'AbortError'));
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      signal.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      window.clearTimeout(timer);
+      reject(new DOMException('Aborted', 'AbortError'));
+    };
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
+async function requestJson(
+  url: string,
+  init: RequestInit,
+  options: { timeoutMs?: number; signal?: AbortSignal } = {}
+): Promise<ParsedApiResponse> {
+  const timeoutMs = options.timeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
+  const controller = new AbortController();
+  const deadline = Date.now() + timeoutMs;
+  const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
+  const onOuterAbort = () => controller.abort();
+  if (options.signal) {
+    if (options.signal.aborted) controller.abort();
+    else options.signal.addEventListener('abort', onOuterAbort, { once: true });
+  }
+
+  try {
+    for (;;) {
+      const response = await fetch(url, { ...init, signal: controller.signal });
+      const parsed = await readResponse(response);
+      const serverWaking =
+        RENDER_WAKEUP_PATTERN.test(parsed.raw) && RENDER_WAKEUP_STATUSES.has(response.status);
+      if (!serverWaking) return parsed;
+
+      const remaining = deadline - Date.now();
+      if (remaining <= 500) {
+        throw new ApiError(
+          'The Nsangiza Hub server is still starting up. Please wait a moment and try again.',
+          503,
+          'SERVER_STARTING'
+        );
+      }
+      await wait(Math.min(RENDER_WAKEUP_RETRY_MS, Math.max(250, remaining - 250)), controller.signal);
+    }
+  } finally {
+    window.clearTimeout(timeoutId);
+    if (options.signal) options.signal.removeEventListener('abort', onOuterAbort);
+  }
 }
 
 function extractError(data: unknown, status: number): ApiError {
@@ -103,32 +218,43 @@ function extractError(data: unknown, status: number): ApiError {
     const code = typeof rec.code === 'string' ? rec.code : 'HTTP_ERROR';
     return new ApiError(message, status, code);
   }
+  if (typeof data === 'string' && RENDER_WAKEUP_PATTERN.test(data)) {
+    return new ApiError(
+      'The Nsangiza Hub server is starting up. Please wait a moment and try again.',
+      status,
+      'SERVER_UNAVAILABLE'
+    );
+  }
   return new ApiError(`Request failed with status ${status}.`, status, 'HTTP_ERROR');
 }
 
 async function refreshAccessToken(): Promise<{ token: string; user: UserSession } | null> {
   const baseUrl = getApiBaseUrl();
   try {
-    const response = await fetch(`${baseUrl}/auth/refresh`, {
-      method: 'POST',
-      headers: {
-        Accept: 'application/json',
-        'X-Requested-With': 'XMLHttpRequest',
+    const { response, data, isJson } = await requestJson(
+      `${baseUrl}/auth/refresh`,
+      {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+        credentials: 'include',
       },
-      credentials: 'include',
-    });
-    if (!response.ok) {
+      { timeoutMs: AUTH_REQUEST_TIMEOUT_MS }
+    );
+    if (!response.ok || !isJson) {
       setAccessToken(null);
       return null;
     }
-    const data = (await response.json()) as AuthResponse;
-    const token = data.token ?? data.accessToken ?? null;
-    if (!token || !data.user) {
+    const payload = data as AuthResponse;
+    const token = payload.token ?? payload.accessToken ?? null;
+    if (!token || !payload.user) {
       setAccessToken(null);
       return null;
     }
     setAccessToken(token);
-    return { token, user: data.user };
+    return { token, user: payload.user };
   } catch {
     return null;
   }
@@ -155,20 +281,15 @@ async function apiRequest<T>(path: string, options: RequestOptions = {}): Promis
     );
   }
 
-  const controller = new AbortController();
-  const timeoutMs = options.timeoutMs ?? 25000;
-  const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
-  if (options.signal) {
-    options.signal.addEventListener('abort', () => controller.abort(), { once: true });
-  }
-
+  const timeoutMs = options.timeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
   const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
   const cleanPath = path.startsWith('/') ? path : `/${path}`;
   const canRetry =
     options.retryOnUnauthorized !== false &&
     !AUTH_NO_RETRY.some((authPath) => cleanPath.startsWith(authPath));
+  const url = `${baseUrl}${cleanPath}`;
 
-  const perform = async (): Promise<Response> => {
+  const buildInit = (): RequestInit => {
     const headers: Record<string, string> = {
       Accept: 'application/json',
       'X-Requested-With': 'XMLHttpRequest',
@@ -179,7 +300,7 @@ async function apiRequest<T>(path: string, options: RequestOptions = {}): Promis
     if (inMemoryAccessToken) {
       headers.Authorization = `Bearer ${inMemoryAccessToken}`;
     }
-    return fetch(`${baseUrl}${cleanPath}`, {
+    return {
       method: options.method ?? 'GET',
       headers,
       body:
@@ -189,24 +310,35 @@ async function apiRequest<T>(path: string, options: RequestOptions = {}): Promis
             ? (options.body as FormData)
             : JSON.stringify(options.body),
       credentials: 'include',
-      signal: controller.signal,
-    });
+    };
   };
 
   try {
-    let response = await perform();
-    if (response.status === 401 && canRetry) {
+    let result = await requestJson(url, buildInit(), {
+      timeoutMs,
+      signal: options.signal,
+    });
+    if (result.response.status === 401 && canRetry) {
       const refreshed = await refreshSession();
       if (refreshed) {
-        response = await perform();
+        result = await requestJson(url, buildInit(), {
+          timeoutMs,
+          signal: options.signal,
+        });
       }
     }
 
-    const data = await readResponse(response);
-    if (!response.ok) {
-      throw extractError(data, response.status);
+    if (!result.response.ok) {
+      throw extractError(result.data, result.response.status);
     }
-    return data as T;
+    if (!result.isJson) {
+      throw new ApiError(
+        'The Nsangiza Hub server returned an unexpected response. Please try again in a moment.',
+        502,
+        'INVALID_RESPONSE'
+      );
+    }
+    return result.data as T;
   } catch (err) {
     if (err instanceof ApiError) throw err;
     if (err instanceof DOMException && err.name === 'AbortError') {
@@ -221,8 +353,6 @@ async function apiRequest<T>(path: string, options: RequestOptions = {}): Promis
       0,
       'NETWORK_ERROR'
     );
-  } finally {
-    window.clearTimeout(timeoutId);
   }
 }
 
@@ -437,7 +567,8 @@ export const apiClient = {
   },
 
   // ---------- Public data ----------
-  fetchBootstrap: () => apiRequest<BootstrapPayload>('/bootstrap'),
+  fetchBootstrap: () =>
+    apiRequest<BootstrapPayload>('/bootstrap', { timeoutMs: BOOTSTRAP_REQUEST_TIMEOUT_MS }),
 
   subscribeNewsletter: (email: string) =>
     apiRequest<{ ok: boolean; message: string }>('/newsletter', {

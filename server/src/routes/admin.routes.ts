@@ -68,6 +68,27 @@ const contentSchema = z.object({
   label: z.string().max(120).optional(),
 });
 
+const publicHttpUrlSchema = z
+  .string()
+  .trim()
+  .max(1000)
+  .url()
+  .refine((value) => /^https?:\/\//i.test(value), 'URL must use HTTP or HTTPS.');
+
+const sitePartnerSchema = z.object({
+  id: z.string().trim().min(1).max(80),
+  name: z.string().trim().min(1).max(120),
+  logoUrl: publicHttpUrlSchema,
+  websiteUrl: publicHttpUrlSchema,
+});
+
+const siteTestimonialSchema = z.object({
+  id: z.string().trim().min(1).max(80),
+  name: z.string().trim().min(1).max(120),
+  role: z.string().trim().max(120).default(''),
+  quote: z.string().trim().min(1).max(1600),
+});
+
 const SITE_CONTENT_STRING_KEYS = [
   'heroEyebrow',
   'heroTitle',
@@ -126,6 +147,32 @@ function sanitizeSiteContent(input: unknown): Record<string, unknown> {
           .map((v) => String(v).slice(0, 1000))
           .slice(0, 40)
       : [];
+  }
+  if (src.partners !== undefined) {
+    const partners = z.array(sitePartnerSchema).max(40).safeParse(src.partners);
+    if (!partners.success) {
+      throw new HttpError(
+        400,
+        'Each partner needs a name, logo URL, and valid website URL.',
+        'INVALID_SITE_PARTNERS'
+      );
+    }
+    out.partners = partners.data;
+  } else {
+    out.partners = [];
+  }
+  if (src.testimonials !== undefined) {
+    const testimonials = z.array(siteTestimonialSchema).max(40).safeParse(src.testimonials);
+    if (!testimonials.success) {
+      throw new HttpError(
+        400,
+        'Each testimonial needs an author name and quote.',
+        'INVALID_SITE_TESTIMONIALS'
+      );
+    }
+    out.testimonials = testimonials.data;
+  } else {
+    out.testimonials = [];
   }
   return out;
 }
