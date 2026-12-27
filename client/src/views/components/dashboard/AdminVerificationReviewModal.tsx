@@ -5,6 +5,7 @@ import {
   Clock,
   ExternalLink,
   FileText,
+  Loader2,
   MapPin,
   ShieldAlert,
   ShieldCheck,
@@ -13,6 +14,7 @@ import {
 import {
   CONSULTATION_LABELS,
   LANGUAGE_LABELS,
+  type ManagedUserRecord,
   type ProfessionalProfile,
   type ServiceCategory,
   type VerificationStatus,
@@ -27,30 +29,49 @@ import { SafeImage } from '../SafeImage';
 
 export function AdminVerificationReviewModal({
   professional,
+  linkedAccount,
   onClose,
   onDecision,
 }: {
   professional: ProfessionalProfile;
+  linkedAccount?: ManagedUserRecord | null;
   onClose: () => void;
   onDecision: (
     profId: string,
     category: ServiceCategory,
     status: VerificationStatus,
     reviewNote: string,
-    checkedDocIds?: string[]
-  ) => void;
+    checkedDocIds?: string[],
+    detailsReviewed?: boolean
+  ) => Promise<void> | void;
 }) {
   const [mhNote, setMhNote] = useState(professional.mentalHealthReviewNote ?? '');
   const [bizNote, setBizNote] = useState(professional.businessReviewNote ?? '');
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [detailsReviewed, setDetailsReviewed] = useState(false);
+  const [saving, setSaving] = useState<string | null>(null);
   const docs = professional.credentialDocs ?? [];
   const [checkedDocIds, setCheckedDocIds] = useState<string[]>(() =>
     docs.filter((d) => d.verifiedByAdmin).map((d) => d.id)
   );
 
   const eligibility = evaluateProfessionalEligibility(professional);
-  const mhGate = canAdminApproveCategory(docs, 'MENTAL_HEALTH', checkedDocIds);
-  const bizGate = canAdminApproveCategory(docs, 'BUSINESS_ADVISORY', checkedDocIds);
+  const approvalOptions = {
+    allowDirectAdminApproval: Boolean(professional.createdByAdmin),
+    detailsReviewed,
+  };
+  const mhGate = canAdminApproveCategory(
+    docs,
+    'MENTAL_HEALTH',
+    checkedDocIds,
+    approvalOptions
+  );
+  const bizGate = canAdminApproveCategory(
+    docs,
+    'BUSINESS_ADVISORY',
+    checkedDocIds,
+    approvalOptions
+  );
 
   const toggleDocChecked = (docId: string) => {
     setCheckedDocIds((prev) =>
@@ -65,10 +86,11 @@ export function AdminVerificationReviewModal({
     setValidationError(null);
   };
 
-  const handleAction = (
+  const handleAction = async (
     category: ServiceCategory,
     status: VerificationStatus
   ) => {
+    if (saving) return;
     const note = category === 'MENTAL_HEALTH' ? mhNote.trim() : bizNote.trim();
     if (status === 'VERIFIED') {
       const gate = category === 'MENTAL_HEALTH' ? mhGate : bizGate;
@@ -89,13 +111,26 @@ export function AdminVerificationReviewModal({
       return;
     }
     setValidationError(null);
-    onDecision(
-      professional.id,
-      category,
-      status,
-      note || `All submitted documents verified by administrator on ${new Date().toISOString().slice(0, 10)}.`,
-      checkedDocIds
-    );
+    setSaving(`${category}:${status}`);
+    try {
+      await onDecision(
+        professional.id,
+        category,
+        status,
+        note ||
+          `All submitted documents verified by administrator on ${new Date().toISOString().slice(0, 10)}.`,
+        checkedDocIds,
+        status === 'VERIFIED' ? detailsReviewed : undefined
+      );
+    } catch (err) {
+      setValidationError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to update this verification decision.'
+      );
+    } finally {
+      setSaving(null);
+    }
   };
 
   return (
@@ -103,7 +138,9 @@ export function AdminVerificationReviewModal({
       role="dialog"
       aria-modal="true"
       aria-label={`Review credentials for ${professional.name}`}
-      onClick={onClose}
+      onClick={() => {
+        if (!saving) onClose();
+      }}
       className="animate-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-[#0d210b]/60 p-4 backdrop-blur-[2px]"
     >
       <div
@@ -113,8 +150,9 @@ export function AdminVerificationReviewModal({
         <button
           type="button"
           onClick={onClose}
+          disabled={Boolean(saving)}
           aria-label="Close review modal"
-          className="absolute right-4 top-4 z-10 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-[#e8f8e8] text-[#173812] hover:bg-[#5db14d] hover:text-white"
+          className="absolute right-4 top-4 z-10 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-[#e8f8e8] text-[#173812] hover:bg-[#5db14d] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
         >
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
@@ -135,12 +173,18 @@ export function AdminVerificationReviewModal({
                 {professional.name}
               </h2>
               <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[#4a5e48]">
+                <span className="font-medium text-[#173812]">{professional.title}</span>
                 <span>{professional.providerType}</span>
                 <span className="inline-flex items-center gap-1">
                   <MapPin className="h-3.5 w-3.5 text-[#5db14d]" aria-hidden="true" />
                   {professional.city}
                 </span>
                 <span>{professional.yearsExperience} yrs experience</span>
+                {professional.createdByAdmin && (
+                  <span className="rounded-full bg-[#e8f8e8] px-2.5 py-0.5 text-[11px] font-semibold text-[#173812]">
+                    Admin-created profile
+                  </span>
+                )}
               </p>
             </div>
           </div>
@@ -173,11 +217,72 @@ export function AdminVerificationReviewModal({
           {/* Complete Review Metadata Grid */}
           <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="rounded-[8px] border border-[#dcebdd] bg-[#f8fcf7] p-4 text-[13px]">
-              <p className="font-semibold text-[#173812]">Academic Qualifications</p>
-              <p className="mt-1 text-[#324630]">{professional.qualifications}</p>
+              <p className="font-semibold text-[#173812]">Contact Details</p>
+              <p className="mt-1 break-all text-[#324630]">
+                <span className="text-[#4a5e48]">Email:</span>{' '}
+                {professional.contactEmail || linkedAccount?.email || 'Not provided'}
+              </p>
+              <p className="mt-1 text-[#324630]">
+                <span className="text-[#4a5e48]">Phone:</span>{' '}
+                {professional.contactPhone || 'Not provided'}
+              </p>
+              <p className="mt-1 text-[#324630]">
+                <span className="text-[#4a5e48]">District:</span>{' '}
+                {professional.city || 'Not provided'}
+              </p>
             </div>
             <div className="rounded-[8px] border border-[#dcebdd] bg-[#f8fcf7] p-4 text-[13px]">
-              <p className="font-semibold text-[#173812]">
+              <p className="font-semibold text-[#173812]">Linked Login Account</p>
+              {linkedAccount ? (
+                <>
+                  <p className="mt-1 break-all text-[#324630]">
+                    <span className="text-[#4a5e48]">Name:</span> {linkedAccount.name}
+                  </p>
+                  <p className="mt-1 break-all text-[#324630]">
+                    <span className="text-[#4a5e48]">Username:</span>{' '}
+                    <span className="font-mono">
+                      {linkedAccount.username || 'Not set'}
+                    </span>
+                  </p>
+                  <p className="mt-1 break-all text-[#324630]">
+                    <span className="text-[#4a5e48]">Email:</span> {linkedAccount.email}
+                  </p>
+                  <p className="mt-1 text-[#324630]">
+                    <span className="text-[#4a5e48]">Phone:</span>{' '}
+                    {linkedAccount.phone || 'Not provided'} ·{' '}
+                    <span className="font-medium">{linkedAccount.status}</span>
+                  </p>
+                </>
+              ) : (
+                <p className="mt-1 text-amber-800">
+                  No linked login account yet. Saving this profile again from the editor will
+                  create one.
+                </p>
+              )}
+            </div>
+            <div className="rounded-[8px] border border-[#dcebdd] bg-[#f8fcf7] p-4 text-[13px]">
+              <p className="font-semibold text-[#173812]">Categories &amp; Status</p>
+              {professional.categories.map((category) => (
+                <p key={category} className="mt-1 text-[#324630]">
+                  {verificationLabel(
+                    category,
+                    category === 'MENTAL_HEALTH'
+                      ? professional.mentalHealthVerification
+                      : professional.businessAssessmentStatus
+                  )}
+                </p>
+              ))}
+              <p className="mt-2 text-[12px] text-[#4a5e48]">
+                Specialisations:{' '}
+                {professional.specialisations.length > 0
+                  ? professional.specialisations.join(' · ')
+                  : 'None listed'}
+              </p>
+            </div>
+            <div className="rounded-[8px] border border-[#dcebdd] bg-[#f8fcf7] p-4 text-[13px]">
+              <p className="font-semibold text-[#173812]">Academic Qualifications</p>
+              <p className="mt-1 text-[#324630]">{professional.qualifications}</p>
+              <p className="mt-2 font-semibold text-[#173812]">
                 License / Registration Number
               </p>
               <p className="mt-1 font-mono text-[#173812]">
@@ -224,9 +329,16 @@ export function AdminVerificationReviewModal({
               </span>
             </div>
             {docs.length === 0 ? (
-              <p className="mt-2 rounded-[8px] border border-amber-200 bg-amber-50 p-3.5 text-[12.5px] text-amber-900">
-                No credential documents attached yet. Approval is locked until the
-                professional submits supporting documents from their Onboarding screen.
+              <p
+                className={`mt-2 rounded-[8px] border p-3.5 text-[12.5px] ${
+                  professional.createdByAdmin
+                    ? 'border-[#d6e8d5] bg-[#f4fbf3] text-[#324630]'
+                    : 'border-amber-200 bg-amber-50 text-amber-900'
+                }`}
+              >
+                {professional.createdByAdmin
+                  ? 'No credential documents attached. Because this profile was created by an administrator, you may approve directly after reviewing and confirming all profile details below.'
+                  : 'No credential documents attached yet. Approval is locked until the professional submits supporting documents from their Onboarding screen.'}
               </p>
             ) : (
               <ul className="mt-2.5 space-y-2">
@@ -245,8 +357,9 @@ export function AdminVerificationReviewModal({
                         <input
                           type="checkbox"
                           checked={isChecked}
+                          disabled={Boolean(saving)}
                           onChange={() => toggleDocChecked(doc.id)}
-                          className="mt-0.5 h-4 w-4 shrink-0 accent-[#5db14d]"
+                          className="mt-0.5 h-4 w-4 shrink-0 accent-[#5db14d] disabled:cursor-not-allowed"
                         />
                         <div className="min-w-0">
                           <p className="flex items-center gap-1.5 font-medium text-[#0d210b]">
@@ -299,6 +412,29 @@ export function AdminVerificationReviewModal({
             )}
           </div>
 
+          <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-[10px] border border-[#cfe2ce] bg-[#f8fcf7] p-4 text-[13px] text-[#173812]">
+            <input
+              type="checkbox"
+              checked={detailsReviewed}
+              disabled={Boolean(saving)}
+              onChange={(e) => {
+                setDetailsReviewed(e.target.checked);
+                setValidationError(null);
+              }}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-[#5db14d]"
+            />
+            <span>
+              <span className="block font-semibold">
+                I have reviewed all professional details before approving.
+              </span>
+              <span className="mt-0.5 block text-[12px] leading-[1.5] text-[#4a5e48]">
+                This confirms you checked the identity, contact details, categories,
+                qualifications, biography, linked account, and any attached documents.
+                Required for every approval decision.
+              </span>
+            </span>
+          </label>
+
           {validationError && (
             <p role="alert" className="mt-4 text-[13px] font-medium text-[#a93226]">
               {validationError}
@@ -324,8 +460,9 @@ export function AdminVerificationReviewModal({
                   {mhGate.totalDocs > 0 && !mhGate.allowed && (
                     <button
                       type="button"
+                      disabled={Boolean(saving)}
                       onClick={() => checkAllForCategory('MENTAL_HEALTH')}
-                      className="cursor-pointer text-[12px] font-medium text-[#458f38] underline underline-offset-2"
+                      className="cursor-pointer text-[12px] font-medium text-[#458f38] underline underline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       Mark all {mhGate.totalDocs} checked
                     </button>
@@ -342,33 +479,42 @@ export function AdminVerificationReviewModal({
                 <textarea
                   rows={2}
                   value={mhNote}
+                  disabled={Boolean(saving)}
                   onChange={(e) => setMhNote(e.target.value)}
                   placeholder="Document verified license check, reference call, or required updates..."
-                  className="mt-1.5 w-full rounded-[6px] border border-[#cfe2ce] bg-white p-2.5 text-[13px]"
+                  className="mt-1.5 w-full rounded-[6px] border border-[#cfe2ce] bg-white p-2.5 text-[13px] disabled:opacity-60"
                 />
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button
                     type="button"
-                    disabled={!mhGate.allowed}
-                    onClick={() => handleAction('MENTAL_HEALTH', 'VERIFIED')}
+                    disabled={!mhGate.allowed || Boolean(saving)}
+                    onClick={() => void handleAction('MENTAL_HEALTH', 'VERIFIED')}
                     className="inline-flex cursor-pointer items-center gap-1.5 rounded-[6px] bg-[#5db14d] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#4ea03f] disabled:cursor-not-allowed disabled:opacity-45"
                   >
-                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                    Approve Mental Health
+                    {saving === 'MENTAL_HEALTH:VERIFIED' ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    )}
+                    {saving === 'MENTAL_HEALTH:VERIFIED'
+                      ? 'Approving…'
+                      : 'Approve Mental Health'}
                   </button>
                   <button
                     type="button"
+                    disabled={Boolean(saving)}
                     onClick={() =>
-                      handleAction('MENTAL_HEALTH', 'CHANGES_REQUESTED')
+                      void handleAction('MENTAL_HEALTH', 'CHANGES_REQUESTED')
                     }
-                    className="cursor-pointer rounded-[6px] border border-amber-300 bg-amber-50 px-3.5 py-2 text-[13px] font-medium text-amber-900 hover:bg-amber-100"
+                    className="cursor-pointer rounded-[6px] border border-amber-300 bg-amber-50 px-3.5 py-2 text-[13px] font-medium text-amber-900 hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     Request Changes
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleAction('MENTAL_HEALTH', 'REJECTED')}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-[6px] border border-rose-200 bg-rose-50 px-3.5 py-2 text-[13px] font-medium text-rose-800 hover:bg-rose-100"
+                    disabled={Boolean(saving)}
+                    onClick={() => void handleAction('MENTAL_HEALTH', 'REJECTED')}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-[6px] border border-rose-200 bg-rose-50 px-3.5 py-2 text-[13px] font-medium text-rose-800 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <ShieldAlert className="h-4 w-4" aria-hidden="true" />
                     Reject
@@ -394,8 +540,9 @@ export function AdminVerificationReviewModal({
                   {bizGate.totalDocs > 0 && !bizGate.allowed && (
                     <button
                       type="button"
+                      disabled={Boolean(saving)}
                       onClick={() => checkAllForCategory('BUSINESS_ADVISORY')}
-                      className="cursor-pointer text-[12px] font-medium text-[#458f38] underline underline-offset-2"
+                      className="cursor-pointer text-[12px] font-medium text-[#458f38] underline underline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       Mark all {bizGate.totalDocs} checked
                     </button>
@@ -412,33 +559,42 @@ export function AdminVerificationReviewModal({
                 <textarea
                   rows={2}
                   value={bizNote}
+                  disabled={Boolean(saving)}
                   onChange={(e) => setBizNote(e.target.value)}
                   placeholder="Record portfolio assessment, references, or required updates..."
-                  className="mt-1.5 w-full rounded-[6px] border border-[#cfe2ce] bg-white p-2.5 text-[13px]"
+                  className="mt-1.5 w-full rounded-[6px] border border-[#cfe2ce] bg-white p-2.5 text-[13px] disabled:opacity-60"
                 />
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button
                     type="button"
-                    disabled={!bizGate.allowed}
-                    onClick={() => handleAction('BUSINESS_ADVISORY', 'VERIFIED')}
+                    disabled={!bizGate.allowed || Boolean(saving)}
+                    onClick={() => void handleAction('BUSINESS_ADVISORY', 'VERIFIED')}
                     className="inline-flex cursor-pointer items-center gap-1.5 rounded-[6px] bg-[#173812] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#102a0c] disabled:cursor-not-allowed disabled:opacity-45"
                   >
-                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                    Approve Business Advisory
+                    {saving === 'BUSINESS_ADVISORY:VERIFIED' ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    )}
+                    {saving === 'BUSINESS_ADVISORY:VERIFIED'
+                      ? 'Approving…'
+                      : 'Approve Business Advisory'}
                   </button>
                   <button
                     type="button"
+                    disabled={Boolean(saving)}
                     onClick={() =>
-                      handleAction('BUSINESS_ADVISORY', 'CHANGES_REQUESTED')
+                      void handleAction('BUSINESS_ADVISORY', 'CHANGES_REQUESTED')
                     }
-                    className="cursor-pointer rounded-[6px] border border-amber-300 bg-amber-50 px-3.5 py-2 text-[13px] font-medium text-amber-900 hover:bg-amber-100"
+                    className="cursor-pointer rounded-[6px] border border-amber-300 bg-amber-50 px-3.5 py-2 text-[13px] font-medium text-amber-900 hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     Request Changes
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleAction('BUSINESS_ADVISORY', 'REJECTED')}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-[6px] border border-rose-200 bg-rose-50 px-3.5 py-2 text-[13px] font-medium text-rose-800 hover:bg-rose-100"
+                    disabled={Boolean(saving)}
+                    onClick={() => void handleAction('BUSINESS_ADVISORY', 'REJECTED')}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-[6px] border border-rose-200 bg-rose-50 px-3.5 py-2 text-[13px] font-medium text-rose-800 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <ShieldAlert className="h-4 w-4" aria-hidden="true" />
                     Reject

@@ -569,6 +569,17 @@ router.delete(
 const managedUserSchema = z.object({
   name: z.string().trim().min(2).max(120),
   email: z.string().trim().toLowerCase().email().max(200),
+  username: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(3, 'Username must be at least 3 characters.')
+    .max(60, 'Username is too long.')
+    .regex(
+      /^[a-z0-9][a-z0-9._-]{2,59}$/,
+      'Use 3-60 letters, numbers, dots, underscores, or hyphens; start with a letter or number.'
+    )
+    .optional(),
   phone: z.string().trim().max(40).default(''),
   district: z.string().trim().max(120).default(''),
   role: z.enum(ROLES as [Role, ...Role[]]).default('USER'),
@@ -610,12 +621,19 @@ router.post(
     assertCanManageRole(actor.role, payload.role);
     const exists = await User.exists({ email: payload.email });
     if (exists) throw new HttpError(409, 'An account with this email already exists.', 'EMAIL_IN_USE');
+    if (payload.username) {
+      const usernameTaken = await User.exists({ username: payload.username });
+      if (usernameTaken) {
+        throw new HttpError(409, 'That username is already in use.', 'USERNAME_IN_USE');
+      }
+    }
     const randomPassword = `Ns-${generateId('tmp')}-9a`;
     const now = nowIso();
     const user = await User.create({
       id: generateId('usr'),
       name: payload.name,
       email: payload.email,
+      username: payload.username || undefined,
       passwordHash: await hashPassword(payload.password ?? randomPassword),
       phone: payload.phone,
       city: payload.district,
@@ -660,6 +678,13 @@ router.put(
       const exists = await User.exists({ email: patch.email, id: { $ne: user.id } });
       if (exists) throw new HttpError(409, 'An account with this email already exists.', 'EMAIL_IN_USE');
       user.email = patch.email;
+    }
+    if (patch.username !== undefined && patch.username !== user.username) {
+      const usernameTaken = await User.exists({ username: patch.username, id: { $ne: user.id } });
+      if (usernameTaken) {
+        throw new HttpError(409, 'That username is already in use.', 'USERNAME_IN_USE');
+      }
+      user.username = patch.username;
     }
     if (patch.phone !== undefined) user.phone = patch.phone;
     if (patch.district !== undefined) user.city = patch.district;

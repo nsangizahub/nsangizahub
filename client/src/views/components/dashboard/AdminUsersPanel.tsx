@@ -77,6 +77,7 @@ export function AdminUsersPanel({
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [phone, setPhone] = useState('+25078');
   const [district, setDistrict] = useState('Gasabo');
   const [role, setRole] = useState<Role>('USER');
@@ -87,6 +88,7 @@ export function AdminUsersPanel({
     setEditingId(null);
     setName('');
     setEmail('');
+    setUsername('');
     setPhone('+25078');
     setDistrict('Gasabo');
     setRole('USER');
@@ -98,6 +100,7 @@ export function AdminUsersPanel({
     setEditingId(user.id);
     setName(user.name);
     setEmail(user.email);
+    setUsername(user.username ?? '');
     setPhone(user.phone);
     setDistrict(user.district);
     setRole(user.role);
@@ -110,6 +113,7 @@ export function AdminUsersPanel({
     setFormError(null);
     const cleanName = name.trim();
     const cleanEmail = email.trim().toLowerCase();
+    const cleanUsername = username.trim().toLowerCase();
     if (cleanName.length < 2) {
       setFormError('Enter a full name (at least 2 characters).');
       return;
@@ -118,10 +122,17 @@ export function AdminUsersPanel({
       setFormError('Enter a valid email address.');
       return;
     }
+    if (cleanUsername && !/^[a-z0-9][a-z0-9._-]{2,59}$/.test(cleanUsername)) {
+      setFormError(
+        'Username must use 3-60 letters, numbers, dots, underscores, or hyphens and start with a letter or number.'
+      );
+      return;
+    }
     if (editingId) {
       onUpdateUser(editingId, {
         name: cleanName,
         email: cleanEmail,
+        ...(cleanUsername ? { username: cleanUsername } : {}),
         phone: phone.trim(),
         district,
         role,
@@ -133,6 +144,7 @@ export function AdminUsersPanel({
     onAddUser({
       name: cleanName,
       email: cleanEmail,
+      ...(cleanUsername ? { username: cleanUsername } : {}),
       phone: phone.trim(),
       district,
       role,
@@ -151,6 +163,7 @@ export function AdminUsersPanel({
       return (
         u.name.toLowerCase().includes(q) ||
         u.email.toLowerCase().includes(q) ||
+        (u.username?.toLowerCase().includes(q) ?? false) ||
         u.district.toLowerCase().includes(q) ||
         u.role.toLowerCase().includes(q)
       );
@@ -263,6 +276,22 @@ export function AdminUsersPanel({
               />
             </div>
 
+            <div>
+              <label className="mb-1 block text-[12px] font-medium text-[#173812]">
+                Username (optional)
+              </label>
+              <input
+                type="text"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="e.g. keza.marie"
+                className="h-[38px] w-full rounded-[6px] border border-[#cfe2ce] px-3 text-[13px] focus:border-[#5db14d] focus:outline-none"
+              />
+              <p className="mt-1 text-[11.5px] text-[#698067]">
+                Can be used to sign in alongside the email address.
+              </p>
+            </div>
+
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-[12px] font-medium text-[#173812]">
@@ -367,7 +396,7 @@ export function AdminUsersPanel({
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search name, email..."
+                  placeholder="Search name, email, username..."
                   className="h-[36px] w-[190px] rounded-[6px] border border-[#cfe2ce] pl-8 pr-2.5 text-[12.5px] focus:border-[#5db14d] focus:outline-none"
                 />
               </div>
@@ -445,6 +474,7 @@ export function AdminUsersPanel({
                           )}
                         </div>
                         <p className="truncate text-[12.5px] text-[#4a5e48]">
+                          {user.username ? `@${user.username} · ` : ''}
                           {user.email} · {user.district}
                           {user.phone ? ` · ${user.phone}` : ''}
                         </p>

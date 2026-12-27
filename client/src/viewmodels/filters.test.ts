@@ -32,6 +32,7 @@ import {
   nextPaymentStatusAfterSideConfirm,
   selectDynamicCheckInQuestions,
   validateEmailAddress,
+  validateLoginIdentifier,
   validateRegistrationInput,
   verificationLabel,
 } from './filters';
@@ -659,6 +660,69 @@ test('canAdminApproveCategory blocks approval until every document in category i
   const bizUnchecked = canAdminApproveCategory(docs, 'BUSINESS_ADVISORY', ['doc-1', 'doc-2']);
   assert.equal(bizUnchecked.allowed, false);
   assert.equal(bizUnchecked.totalDocs, 1);
+});
+
+test('validateLoginIdentifier accepts emails and usernames while rejecting invalid identifiers', () => {
+  assert.equal(validateLoginIdentifier('keza@example.rw'), null);
+  assert.equal(validateLoginIdentifier('keza.marie'), null);
+  assert.equal(validateLoginIdentifier('Keza_01'), null);
+  assert.ok(validateLoginIdentifier(''));
+  assert.ok(validateLoginIdentifier('ab'));
+  assert.ok(validateLoginIdentifier('bad user'));
+  assert.ok(validateLoginIdentifier('bad@'));
+  assert.ok(validateLoginIdentifier('.hidden'));
+});
+
+test('canAdminApproveCategory allows confirmed direct approval only when explicitly permitted', () => {
+  const directUnconfirmed = canAdminApproveCategory([], 'MENTAL_HEALTH', [], {
+    allowDirectAdminApproval: true,
+    detailsReviewed: false,
+  });
+  assert.equal(directUnconfirmed.allowed, false);
+  assert.ok(directUnconfirmed.reason?.includes('reviewed'));
+
+  const directConfirmed = canAdminApproveCategory([], 'MENTAL_HEALTH', [], {
+    allowDirectAdminApproval: true,
+    detailsReviewed: true,
+  });
+  assert.equal(directConfirmed.allowed, true);
+  assert.equal(directConfirmed.totalDocs, 0);
+  assert.equal(directConfirmed.checkedCount, 0);
+
+  const nonAdminDirect = canAdminApproveCategory([], 'MENTAL_HEALTH', [], {
+    allowDirectAdminApproval: false,
+    detailsReviewed: true,
+  });
+  assert.equal(nonAdminDirect.allowed, false);
+
+  const docs = [
+    { id: 'doc-1', category: 'MENTAL_HEALTH' as const },
+    { id: 'doc-2', category: 'MENTAL_HEALTH' as const },
+  ];
+  const docsUnchecked = canAdminApproveCategory(docs, 'MENTAL_HEALTH', ['doc-1'], {
+    allowDirectAdminApproval: true,
+    detailsReviewed: true,
+  });
+  assert.equal(docsUnchecked.allowed, false);
+  assert.equal(docsUnchecked.checkedCount, 1);
+
+  const docsNotReviewed = canAdminApproveCategory(
+    docs,
+    'MENTAL_HEALTH',
+    ['doc-1', 'doc-2'],
+    { allowDirectAdminApproval: true, detailsReviewed: false }
+  );
+  assert.equal(docsNotReviewed.allowed, false);
+  assert.ok(docsNotReviewed.reason?.includes('reviewed'));
+
+  const docsConfirmed = canAdminApproveCategory(
+    docs,
+    'MENTAL_HEALTH',
+    ['doc-1', 'doc-2'],
+    { allowDirectAdminApproval: true, detailsReviewed: true }
+  );
+  assert.equal(docsConfirmed.allowed, true);
+  assert.equal(docsConfirmed.checkedCount, 2);
 });
 
 test('buildSystemReportSummary computes platform KPIs accurately and excludes unverified paid totals', async () => {

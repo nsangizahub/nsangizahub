@@ -68,6 +68,10 @@ import {
   type UserSession,
   type VerificationStatus,
 } from '../models/nsangizaModels';
+import type {
+  ProfessionalAdminInput,
+  ProfessionalAdminSaveResult,
+} from '../services/apiClient';
 import { optimizeCloudinaryUrl } from '../services/cloudinary';
 import {
   downloadAdminProfessionalsPdf,
@@ -175,8 +179,9 @@ interface WorkspacesViewProps {
     category: ServiceCategory,
     status: VerificationStatus,
     reviewNote?: string,
-    checkedDocIds?: string[]
-  ) => void;
+    checkedDocIds?: string[],
+    detailsReviewed?: boolean
+  ) => Promise<void>;
   onSubmitOnboarding: (profId: string, patch: Partial<ProfessionalProfile>) => void;
   onAddStaffProfile: (input: {
     fullName: string;
@@ -192,21 +197,9 @@ interface WorkspacesViewProps {
   onToggleStaffPublished: (id: string) => void;
   onDeleteStaffProfile: (id: string) => void;
   onSaveProfessionalAdmin: (
-    data: {
-      name: string;
-      title: string;
-      providerType: string;
-      city: string;
-      priceRwf: number;
-      yearsExperience: number;
-      qualifications: string;
-      biography: string;
-      categories: ServiceCategory[];
-      imageUrl: string;
-      active: boolean;
-    },
+    data: ProfessionalAdminInput,
     existingId?: string
-  ) => void;
+  ) => Promise<ProfessionalAdminSaveResult>;
   onAddManagedUser: (input: Omit<ManagedUserRecord, 'id' | 'createdAt'>) => void;
   onUpdateManagedUser: (id: string, patch: Partial<ManagedUserRecord>) => void;
   onDeleteManagedUser: (id: string) => void;
@@ -3404,9 +3397,30 @@ export function WorkspacesView({
       {reviewingProf && (
         <AdminVerificationReviewModal
           professional={reviewingProf}
+          linkedAccount={
+            managedUsers.find(
+              (u) =>
+                u.linkedProfessionalId === reviewingProf.id ||
+                u.id === reviewingProf.ownerUserId
+            ) ?? null
+          }
           onClose={() => setReviewingProfId(null)}
-          onDecision={(profId, category, status, reviewNote, checkedDocIds) => {
-            onUpdateVerification(profId, category, status, reviewNote, checkedDocIds);
+          onDecision={async (
+            profId,
+            category,
+            status,
+            reviewNote,
+            checkedDocIds,
+            detailsReviewed
+          ) => {
+            await onUpdateVerification(
+              profId,
+              category,
+              status,
+              reviewNote,
+              checkedDocIds,
+              detailsReviewed
+            );
             setReviewingProfId(null);
           }}
         />
@@ -3417,6 +3431,20 @@ export function WorkspacesView({
           professional={
             editingProfId
               ? professionals.find((p) => p.id === editingProfId) ?? null
+              : null
+          }
+          linkedAccount={
+            editingProfId
+              ? (() => {
+                  const prof = professionals.find((p) => p.id === editingProfId);
+                  if (!prof) return null;
+                  return (
+                    managedUsers.find(
+                      (u) =>
+                        u.linkedProfessionalId === prof.id || u.id === prof.ownerUserId
+                    ) ?? null
+                  );
+                })()
               : null
           }
           onClose={() => {

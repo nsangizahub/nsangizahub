@@ -152,7 +152,10 @@ export function createApp(): express.Express {
     }
     const anyErr = err as { name?: string; code?: number; message?: string };
     if (anyErr?.name === 'MulterError') {
-      res.status(400).json({ message: 'Upload a single image up to 5 MB.', code: 'UPLOAD_ERROR' });
+      res.status(400).json({
+        message: 'Upload one file within the size limit (images 5 MB, documents 10 MB).',
+        code: 'UPLOAD_ERROR',
+      });
       return;
     }
     if (anyErr?.code === 11000) {

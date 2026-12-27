@@ -181,6 +181,18 @@ export function validateEmailAddress(email: string): string | null {
   return null;
 }
 
+export function validateLoginIdentifier(identifier: string): string | null {
+  const trimmed = identifier.trim();
+  if (!trimmed) return 'Please enter your email address or username.';
+  if (trimmed.includes('@')) return validateEmailAddress(trimmed);
+  const normalized = trimmed.toLowerCase();
+  if (normalized.length < 3) return 'Username must be at least 3 characters.';
+  if (!/^[a-z0-9][a-z0-9._-]{2,59}$/.test(normalized)) {
+    return 'Use 3-60 letters, numbers, dots, underscores, or hyphens; start with a letter or number.';
+  }
+  return null;
+}
+
 export function shouldSkipPreloader(search: string): boolean {
   try {
     return new URLSearchParams(search).get('skipLoader') === '1';
@@ -720,13 +732,35 @@ export function evaluateProfessionalEligibility(
  * Enforces that an administrator can only approve a service category after
  * inspecting and checking off EVERY submitted credential document for that category.
  */
+export interface AdminApprovalOptions {
+  allowDirectAdminApproval?: boolean;
+  detailsReviewed?: boolean;
+}
+
 export function canAdminApproveCategory(
   docs: { id: string; category: ServiceCategory }[],
   category: ServiceCategory,
-  checkedDocIds: string[]
+  checkedDocIds: string[],
+  options?: AdminApprovalOptions
 ): { allowed: boolean; totalDocs: number; checkedCount: number; reason?: string } {
   const categoryDocs = docs.filter((d) => d.category === category);
+  const detailsReviewed = options?.detailsReviewed === true;
   if (categoryDocs.length === 0) {
+    if (options?.allowDirectAdminApproval) {
+      if (detailsReviewed) {
+        return {
+          allowed: true,
+          totalDocs: 0,
+          checkedCount: 0,
+        };
+      }
+      return {
+        allowed: false,
+        totalDocs: 0,
+        checkedCount: 0,
+        reason: 'Confirm that you reviewed all professional details before approving.',
+      };
+    }
     return {
       allowed: false,
       totalDocs: 0,
@@ -742,6 +776,14 @@ export function canAdminApproveCategory(
       totalDocs: categoryDocs.length,
       checkedCount,
       reason: `Check all ${categoryDocs.length} document(s) before approving (${checkedCount}/${categoryDocs.length} reviewed).`,
+    };
+  }
+  if (options && !detailsReviewed) {
+    return {
+      allowed: false,
+      totalDocs: categoryDocs.length,
+      checkedCount,
+      reason: 'Confirm that you reviewed all professional details before approving.',
     };
   }
   return {

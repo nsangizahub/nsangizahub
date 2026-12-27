@@ -61,6 +61,65 @@ export async function uploadImageBuffer(
   return result;
 }
 
+const DOCUMENT_MIME_EXTENSIONS: Record<string, string> = {
+  'application/pdf': '.pdf',
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+};
+
+export async function uploadDocumentBuffer(
+  buffer: Buffer,
+  fileName: string,
+  folder?: string,
+  mimeType?: string
+): Promise<CloudinaryUploadResult> {
+  if (!isCloudinaryConfigured()) {
+    throw new HttpError(
+      503,
+      'Document storage is not configured on the server. Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET.'
+    );
+  }
+  const safeFolder = (folder ?? 'documents').replace(/[^a-zA-Z0-9/_-]/g, '').slice(0, 120);
+  const extensionMatch = fileName.toLowerCase().match(/\.(pdf|jpe?g|png|webp)$/);
+  const extension = extensionMatch
+    ? `.${extensionMatch[1] === 'jpeg' ? 'jpg' : extensionMatch[1]}`
+    : (DOCUMENT_MIME_EXTENSIONS[(mimeType ?? '').toLowerCase()] ?? '');
+  const baseName =
+    fileName
+      .replace(/\.[^.]+$/, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 70) || 'document';
+  const publicId = `${Date.now()}-${baseName}${extension}`;
+
+  const result = await new Promise<CloudinaryUploadResult>((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+      {
+        folder: `${env.cloudinary.folder}/${safeFolder || 'documents'}`,
+        public_id: publicId,
+        resource_type: 'raw',
+      },
+      (error, uploaded) => {
+        if (error || !uploaded) {
+          reject(new HttpError(502, 'Cloudinary document upload failed.'));
+          return;
+        }
+        resolve({
+          url: uploaded.secure_url,
+          publicId: uploaded.public_id,
+          bytes: uploaded.bytes,
+          format: uploaded.format,
+        });
+      }
+    );
+    stream.end(buffer);
+  });
+
+  return result;
+}
+
 export async function deleteCloudinaryAsset(publicId: string): Promise<void> {
   if (!isCloudinaryConfigured() || !publicId) return;
   await cloudinary.uploader.destroy(publicId);

@@ -33,6 +33,8 @@ import {
   apiClient,
   type BootstrapPayload,
   type DashboardPayload,
+  type ProfessionalAdminInput,
+  type ProfessionalAdminSaveResult,
 } from '../services/apiClient';
 import { pageFromPathname, pathForPage } from '../services/routes';
 import {
@@ -1097,32 +1099,33 @@ export function useNsangizaViewModel() {
   );
 
   const updateVerificationStatus = useCallback(
-    (
+    async (
       profId: string,
       category: ServiceCategory,
       status: VerificationStatus,
       reviewNote?: string,
-      checkedDocIds?: string[]
-    ) => {
-      void (async () => {
-        try {
-          const updated = await apiClient.reviewVerification(profId, {
-            category,
-            status,
-            reviewNote: reviewNote ?? '',
-            checkedDocIds,
-          });
-          setProfessionals((prev) => prev.map((prof) => (prof.id === profId ? updated : prof)));
-          appendAudit('Category Verification Updated', `${profId} [${category}] -> ${status}`);
-          triggerDeviceNotice(
-            'VERIFICATION_DECISION',
-            `${category.replace('_', ' ')} review marked ${status.replace('_', ' ')}.`
-          );
-          notify(`Updated ${category.replace('_', ' ')} status to ${status.replace('_', ' ')}.`);
-        } catch (err) {
-          notify(errorMessage(err, 'Unable to update verification status.'));
-        }
-      })();
+      checkedDocIds?: string[],
+      detailsReviewed?: boolean
+    ): Promise<void> => {
+      try {
+        const updated = await apiClient.reviewVerification(profId, {
+          category,
+          status,
+          reviewNote: reviewNote ?? '',
+          checkedDocIds,
+          detailsReviewed,
+        });
+        setProfessionals((prev) => prev.map((prof) => (prof.id === profId ? updated : prof)));
+        appendAudit('Category Verification Updated', `${profId} [${category}] -> ${status}`);
+        triggerDeviceNotice(
+          'VERIFICATION_DECISION',
+          `${category.replace('_', ' ')} review marked ${status.replace('_', ' ')}.`
+        );
+        notify(`Updated ${category.replace('_', ' ')} status to ${status.replace('_', ' ')}.`);
+      } catch (err) {
+        notify(errorMessage(err, 'Unable to update verification status.'));
+        throw err;
+      }
     },
     [appendAudit, notify, triggerDeviceNotice]
   );
@@ -1235,43 +1238,40 @@ export function useNsangizaViewModel() {
   );
 
   const saveProfessionalAdmin = useCallback(
-    (
-      data: {
-        name: string;
-        title: string;
-        providerType: string;
-        city: string;
-        priceRwf: number;
-        yearsExperience: number;
-        qualifications: string;
-        biography: string;
-        categories: ServiceCategory[];
-        imageUrl: string;
-        active: boolean;
-      },
+    async (
+      data: ProfessionalAdminInput,
       existingId?: string
-    ) => {
-      void (async () => {
-        try {
-          const saved = await apiClient.saveProfessionalAdmin(data, existingId);
-          setProfessionals((prev) =>
-            prev.some((p) => p.id === saved.id)
-              ? prev.map((p) => (p.id === saved.id ? saved : p))
-              : [saved, ...prev]
+    ): Promise<ProfessionalAdminSaveResult> => {
+      try {
+        const result = await apiClient.saveProfessionalAdmin(data, existingId);
+        const saved = result.professional;
+        setProfessionals((prev) =>
+          prev.some((p) => p.id === saved.id)
+            ? prev.map((p) => (p.id === saved.id ? saved : p))
+            : [saved, ...prev]
+        );
+        if (result.account?.user) {
+          const accountUser = result.account.user;
+          setManagedUsers((prev) =>
+            prev.some((u) => u.id === accountUser.id)
+              ? prev.map((u) => (u.id === accountUser.id ? accountUser : u))
+              : [accountUser, ...prev]
           );
-          appendAudit(
-            existingId ? 'Professional Profile Updated' : 'Professional Profile Created',
-            saved.name
-          );
-          notify(
-            existingId
-              ? `Updated profile for "${saved.name}".`
-              : `Added "${saved.name}" — verification remains pending review.`
-          );
-        } catch (err) {
-          notify(errorMessage(err, 'Unable to save this professional profile.'));
         }
-      })();
+        appendAudit(
+          existingId ? 'Professional Profile Updated' : 'Professional Profile Created',
+          saved.name
+        );
+        notify(
+          existingId
+            ? `Updated profile for "${saved.name}".`
+            : `Added "${saved.name}" — login account ready and verification remains pending review.`
+        );
+        return result;
+      } catch (err) {
+        notify(errorMessage(err, 'Unable to save this professional profile.'));
+        throw err;
+      }
     },
     [appendAudit, notify]
   );

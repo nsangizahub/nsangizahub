@@ -34,6 +34,7 @@ export interface IUser {
   id: string;
   name: string;
   email: string;
+  username?: string;
   passwordHash: string;
   phone: string;
   city: string;
@@ -68,6 +69,16 @@ const userSchema = new Schema<IUser>(
       lowercase: true,
       trim: true,
       maxlength: 200,
+      index: true,
+    },
+    username: {
+      type: String,
+      default: undefined,
+      unique: true,
+      sparse: true,
+      lowercase: true,
+      trim: true,
+      maxlength: 60,
       index: true,
     },
     passwordHash: { type: String, required: true, select: false },

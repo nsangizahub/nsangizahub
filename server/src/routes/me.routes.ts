@@ -123,6 +123,7 @@ router.get(
           id: u.id,
           name: u.name,
           email: u.email,
+          username: u.username,
           phone: u.phone,
           district: u.city,
           role: u.role,

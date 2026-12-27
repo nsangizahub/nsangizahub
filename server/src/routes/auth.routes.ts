@@ -45,6 +45,11 @@ const registerSchema = z.object({
 });
 
 const loginSchema = z.object({
+  email: z.string().trim().toLowerCase().min(3, 'Enter your email address or username.').max(200),
+  password: z.string().min(1).max(128),
+});
+
+const superAdminLoginSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(200),
   password: z.string().min(1).max(128),
 });
@@ -86,10 +91,12 @@ router.post(
   authLimiter,
   validateBody(loginSchema),
   asyncHandler(async (req, res) => {
-    const { email, password } = req.body as z.infer<typeof loginSchema>;
-    const user = await User.findOne({ email }).select('+passwordHash');
+    const { email: identifier, password } = req.body as z.infer<typeof loginSchema>;
+    const user = await User.findOne(
+      identifier.includes('@') ? { email: identifier } : { username: identifier }
+    ).select('+passwordHash');
     if (!user || !(await verifyPassword(password, user.passwordHash))) {
-      throw new HttpError(401, 'Invalid email or password.', 'INVALID_CREDENTIALS');
+      throw new HttpError(401, 'Invalid email/username or password.', 'INVALID_CREDENTIALS');
     }
     if (user.role === 'SUPER_ADMIN') {
       throw new HttpError(
@@ -111,7 +118,7 @@ router.post(
 router.post(
   '/superadmin/login',
   authLimiter,
-  validateBody(loginSchema),
+  validateBody(superAdminLoginSchema),
   asyncHandler(async (req, res) => {
     const { email, password } = req.body as z.infer<typeof loginSchema>;
     const user = await User.findOne({ email }).select('+passwordHash');

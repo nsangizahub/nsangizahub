@@ -425,9 +425,13 @@ export interface OnboardingPayload {
   biography: string;
   availabilitySlots: string[];
   credentialDocs: {
+    id: string;
     category: ServiceCategory;
     docType: string;
     fileName: string;
+    fileUrl: string;
+    fileSizeKb?: number;
+    uploadedAt: string;
     notes: string;
   }[];
   imageUrl?: string;
@@ -448,6 +452,16 @@ export interface UploadedImageResponse {
   bytes?: number;
   source: string;
   optimized: boolean;
+}
+
+export interface UploadedDocumentResponse {
+  url: string;
+  publicId?: string;
+  fileName: string;
+  bytes?: number;
+  sizeKb: number;
+  mimeType?: string;
+  source: string;
 }
 
 export interface CreateAppointmentPayload {
@@ -471,6 +485,24 @@ export interface ProfessionalAdminInput {
   categories: ServiceCategory[];
   imageUrl: string;
   active: boolean;
+  email?: string;
+  username?: string;
+  password?: string;
+  phone?: string;
+  licenseNumber?: string;
+  specialisations?: string[];
+}
+
+export interface ProfessionalAdminAccount {
+  username?: string;
+  email: string;
+  temporaryPassword?: string;
+  user: ManagedUserRecord;
+}
+
+export interface ProfessionalAdminSaveResult {
+  professional: ProfessionalProfile;
+  account?: ProfessionalAdminAccount;
 }
 
 function authRequest(payload: RegisterPayload) {
@@ -503,10 +535,10 @@ export const apiClient = {
   },
 
   // ---------- Auth ----------
-  async login(email: string, password: string): Promise<UserSession> {
+  async login(identifier: string, password: string): Promise<UserSession> {
     const res = await apiRequest<AuthResponse>('/auth/login', {
       method: 'POST',
-      body: { email: email.trim().toLowerCase(), password },
+      body: { email: identifier.trim().toLowerCase(), password },
       timeoutMs: AUTH_REQUEST_TIMEOUT_MS,
     });
     setAccessToken(res.token ?? res.accessToken ?? null);
@@ -740,6 +772,17 @@ export const apiClient = {
     });
   },
 
+  uploadDocument: (file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return apiRequest<UploadedDocumentResponse>('/uploads/document', {
+      method: 'POST',
+      body: formData,
+      timeoutMs: 120000,
+      retryOnUnauthorized: false,
+    });
+  },
+
   // ---------- Admin (SUPER_ADMIN only) ----------
   updatePlatformSettings: (superAdminRegistrationOpen: boolean) =>
     apiRequest<PlatformSettingsPayload>('/admin/platform-settings', {
@@ -832,12 +875,12 @@ export const apiClient = {
 
   saveProfessionalAdmin: (input: ProfessionalAdminInput, existingId?: string) => {
     if (existingId) {
-      return apiRequest<ProfessionalProfile>(
+      return apiRequest<ProfessionalAdminSaveResult>(
         `/admin/professionals/${encodeURIComponent(existingId)}`,
         { method: 'PUT', body: input }
       );
     }
-    return apiRequest<ProfessionalProfile>('/admin/professionals', {
+    return apiRequest<ProfessionalAdminSaveResult>('/admin/professionals', {
       method: 'POST',
       body: input,
     });
@@ -854,6 +897,7 @@ export const apiClient = {
       status: VerificationStatus;
       reviewNote: string;
       checkedDocIds?: string[];
+      detailsReviewed?: boolean;
     }
   ) =>
     apiRequest<ProfessionalProfile>(

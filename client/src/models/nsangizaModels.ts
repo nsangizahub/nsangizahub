@@ -55,6 +55,7 @@ export interface UserSession {
   id: string;
   name: string;
   email: string;
+  username?: string;
   phone?: string;
   city?: string;
   bio?: string;
@@ -110,6 +111,7 @@ export interface ProfessionalProfile {
   active?: boolean;
   imageUrl: string;
   isDemoPreview: boolean;
+  createdByAdmin?: boolean;
 }
 
 export interface PublicStaffProfile {
@@ -131,6 +133,7 @@ export interface ManagedUserRecord {
   id: string;
   name: string;
   email: string;
+  username?: string;
   phone: string;
   district: string;
   role: Role;

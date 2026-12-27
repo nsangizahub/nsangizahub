@@ -17,6 +17,7 @@ export interface ICredentialDoc {
 export interface IProfessional {
   id: string;
   ownerUserId?: string;
+  createdByAdmin?: boolean;
   name: string;
   title: string;
   providerType: string;
@@ -68,6 +69,7 @@ const professionalSchema = new Schema<IProfessional>(
   {
     id: idField,
     ownerUserId: { type: String, default: undefined, index: true },
+    createdByAdmin: { type: Boolean, default: false },
     name: { type: String, required: true, trim: true, maxlength: 140 },
     title: { type: String, required: true, maxlength: 140 },
     providerType: { type: String, required: true, maxlength: 140 },

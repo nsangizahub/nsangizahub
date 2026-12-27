@@ -4,7 +4,6 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  FilePlus2,
   FileText,
   Loader2,
   MapPin,
@@ -32,6 +31,7 @@ import {
   verificationLabel,
 } from '../../../viewmodels/filters';
 import { apiClient, isBackendConfigured } from '../../../services/apiClient';
+import { uploadCredentialDocument } from '../../../services/documentUploads';
 import { CloudinaryImageUploader } from '../CloudinaryImageUploader';
 
 interface OnboardingDraftDoc {
@@ -41,6 +41,7 @@ interface OnboardingDraftDoc {
   fileName: string;
   fileUrl?: string;
   fileSizeKb?: number;
+  uploadedAt: string;
   notes: string;
 }
 
@@ -61,6 +62,8 @@ export function ProfessionalOnboardingWizard({
 }) {
   const [step, setStep] = useState(1);
   const [submitting, setSubmitting] = useState(false);
+  const [documentUploading, setDocumentUploading] = useState(false);
+  const [docError, setDocError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submittedNotice, setSubmittedNotice] = useState<string | null>(null);
 
@@ -95,6 +98,7 @@ export function ProfessionalOnboardingWizard({
       fileName: d.fileName,
       fileUrl: d.fileUrl,
       fileSizeKb: d.fileSizeKb,
+      uploadedAt: d.uploadedAt || new Date().toISOString(),
       notes: d.notes ?? '',
     }))
   );
@@ -102,9 +106,6 @@ export function ProfessionalOnboardingWizard({
     profile?.categories?.[0] ?? 'MENTAL_HEALTH'
   );
   const [newDocType, setNewDocType] = useState('Degree / Qualification Certificate');
-  const [newDocFile, setNewDocFile] = useState('');
-  const [newDocFileUrl, setNewDocFileUrl] = useState<string | undefined>(undefined);
-  const [newDocFileSizeKb, setNewDocFileSizeKb] = useState<number | undefined>(undefined);
   const [newDocNote, setNewDocNote] = useState('');
 
   const [consultationTypes, setConsultationTypes] = useState<ConsultationType[]>(
@@ -140,8 +141,14 @@ export function ProfessionalOnboardingWizard({
     mentalHealthVerification: profile?.mentalHealthVerification ?? 'PENDING_REVIEW',
     businessAssessmentStatus: profile?.businessAssessmentStatus ?? 'NOT_SUBMITTED',
     credentialDocs: docs.map((d) => ({
-      ...d,
-      uploadedAt: new Date().toISOString().slice(0, 10),
+      id: d.id,
+      category: d.category,
+      docType: d.docType,
+      fileName: d.fileName,
+      fileUrl: d.fileUrl,
+      fileSizeKb: d.fileSizeKb,
+      uploadedAt: d.uploadedAt,
+      notes: d.notes || undefined,
     })),
     imageUrl,
     isDemoPreview: Boolean(profile?.isDemoPreview),
@@ -165,28 +172,36 @@ export function ProfessionalOnboardingWizard({
     );
   };
 
-  const handleAddDoc = () => {
-    if (!newDocFile.trim()) {
-      setError('Enter the document filename or select a PDF/image file from your device.');
-      return;
-    }
-    setDocs((prev) => [
-      ...prev,
-      {
-        id: `doc-${Date.now()}`,
-        category: newDocCat,
-        docType: newDocType,
-        fileName: newDocFile.trim(),
-        fileUrl: newDocFileUrl,
-        fileSizeKb: newDocFileSizeKb,
-        notes: newDocNote.trim(),
-      },
-    ]);
-    setNewDocFile('');
-    setNewDocFileUrl(undefined);
-    setNewDocFileSizeKb(undefined);
-    setNewDocNote('');
+  const handleSelectDocFile = async (file: File) => {
+    const category = newDocCat;
+    const docType = newDocType;
+    const notes = newDocNote.trim();
+    setDocError(null);
     setError(null);
+    setDocumentUploading(true);
+    try {
+      const uploaded = await uploadCredentialDocument(file);
+      setDocs((prev) => [
+        ...prev,
+        {
+          id: `doc-${Date.now()}`,
+          category,
+          docType,
+          fileName: uploaded.fileName,
+          fileUrl: uploaded.url,
+          fileSizeKb: uploaded.sizeKb,
+          uploadedAt: new Date().toISOString(),
+          notes,
+        },
+      ]);
+      setNewDocNote('');
+    } catch (err) {
+      setDocError(
+        err instanceof Error ? err.message : 'Unable to upload this credential document.'
+      );
+    } finally {
+      setDocumentUploading(false);
+    }
   };
 
   const validateStep = (targetStep: number): string | null => {
@@ -205,9 +220,12 @@ export function ProfessionalOnboardingWizard({
         return 'Enter your qualifications / degrees.';
       if (licenseNumber.trim().length < 3)
         return 'Enter your license or registration reference number for eligibility verification.';
+      if (docs.some((d) => !d.fileUrl)) {
+        return 'Re-upload or remove credential documents that do not have an uploaded file.';
+      }
       for (const cat of categories) {
-        if (!docs.some((d) => d.category === cat)) {
-          return `Attach at least one credential document for ${
+        if (!docs.some((d) => d.category === cat && d.fileUrl)) {
+          return `Upload at least one credential document for ${
             cat === 'MENTAL_HEALTH' ? 'Mental Health' : 'Business Advisory'
           }.`;
         }
@@ -223,6 +241,10 @@ export function ProfessionalOnboardingWizard({
   };
 
   const goNext = () => {
+    if (documentUploading) {
+      setError('Wait for the credential document upload to finish.');
+      return;
+    }
     const err = validateStep(step);
     if (err) {
       setError(err);
@@ -233,6 +255,10 @@ export function ProfessionalOnboardingWizard({
   };
 
   const handleSubmit = async () => {
+    if (documentUploading) {
+      setError('Wait for the credential document upload to finish.');
+      return;
+    }
     for (let s = 1; s <= 4; s += 1) {
       const err = validateStep(s);
       if (err) {
@@ -256,9 +282,9 @@ export function ProfessionalOnboardingWizard({
       category: d.category,
       docType: d.docType,
       fileName: d.fileName,
-      fileUrl: d.fileUrl,
+      fileUrl: d.fileUrl ?? '',
       fileSizeKb: d.fileSizeKb,
-      uploadedAt: new Date().toISOString().slice(0, 10),
+      uploadedAt: d.uploadedAt,
       notes: d.notes || undefined,
     }));
 
@@ -280,12 +306,17 @@ export function ProfessionalOnboardingWizard({
           licenseNumber: licenseNumber.trim(),
           biography: biography.trim(),
           availabilitySlots: parsedSlots,
-          credentialDocs: docs.map((d) => ({
+          credentialDocs: credentialDocs.map((d) => ({
+            id: d.id,
             category: d.category,
             docType: d.docType,
             fileName: d.fileName,
-            notes: d.notes,
+            fileUrl: d.fileUrl ?? '',
+            fileSizeKb: d.fileSizeKb,
+            uploadedAt: d.uploadedAt,
+            notes: d.notes ?? '',
           })),
+          imageUrl: imageUrl.trim() || undefined,
         });
       }
 
@@ -622,21 +653,26 @@ export function ProfessionalOnboardingWizard({
 
             <div className="rounded-[8px] border border-[#dcebdd] bg-[#f8fcf7] p-4">
               <p className="text-[13px] font-semibold text-[#173812]">
-                Attach credential record for administrator review
+                Upload credential document for administrator review
+              </p>
+              <p className="mt-1 text-[12px] text-[#556b53]">
+                PDF, JPG, PNG, or WebP up to 10 MB. Files upload immediately when selected.
               </p>
               <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <select
                   value={newDocCat}
+                  disabled={documentUploading}
                   onChange={(e) => setNewDocCat(e.target.value as ServiceCategory)}
-                  className="h-[40px] rounded-[6px] border border-[#cfe2ce] bg-white px-3 text-[13px]"
+                  className="h-[40px] rounded-[6px] border border-[#cfe2ce] bg-white px-3 text-[13px] disabled:opacity-60"
                 >
                   <option value="MENTAL_HEALTH">Mental Health review</option>
                   <option value="BUSINESS_ADVISORY">Business Advisory review</option>
                 </select>
                 <select
                   value={newDocType}
+                  disabled={documentUploading}
                   onChange={(e) => setNewDocType(e.target.value)}
-                  className="h-[40px] rounded-[6px] border border-[#cfe2ce] bg-white px-3 text-[13px]"
+                  className="h-[40px] rounded-[6px] border border-[#cfe2ce] bg-white px-3 text-[13px] disabled:opacity-60"
                 >
                   <option>Degree / Qualification Certificate</option>
                   <option>Practising License / Board ID</option>
@@ -644,55 +680,49 @@ export function ProfessionalOnboardingWizard({
                   <option>Business Advisory Portfolio / CV</option>
                 </select>
                 <input
-                  value={newDocFile}
-                  onChange={(e) => setNewDocFile(e.target.value)}
-                  placeholder="Document filename (e.g. MSc_Degree_Scan.pdf)"
-                  className="h-[40px] rounded-[6px] border border-[#cfe2ce] bg-white px-3 text-[13px]"
-                />
-                <input
                   value={newDocNote}
+                  disabled={documentUploading}
                   onChange={(e) => setNewDocNote(e.target.value)}
                   placeholder="Optional reviewer note"
-                  className="h-[40px] rounded-[6px] border border-[#cfe2ce] bg-white px-3 text-[13px]"
+                  className="h-[40px] rounded-[6px] border border-[#cfe2ce] bg-white px-3 text-[13px] disabled:opacity-60 sm:col-span-2"
                 />
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={handleAddDoc}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-[6px] bg-[#173812] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#102a0c]"
+                <label
+                  className={`inline-flex items-center gap-2 rounded-[6px] bg-[#173812] px-4 py-2 text-[13px] font-medium text-white ${
+                    documentUploading
+                      ? 'cursor-not-allowed opacity-60'
+                      : 'cursor-pointer hover:bg-[#102a0c]'
+                  }`}
                 >
-                  <FilePlus2 className="h-4 w-4" aria-hidden="true" />
-                  Add Document
-                </button>
-                <label className="cursor-pointer rounded-[6px] border border-[#cfe2ce] bg-white px-3.5 py-2 text-[12.5px] font-medium text-[#173812] hover:bg-[#e8f8e8]">
-                  Select file from device (PDF/JPG/PNG)
+                  {documentUploading ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <FileText className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  {documentUploading ? 'Uploading document…' : 'Select file & upload'}
                   <input
                     type="file"
                     accept=".pdf,.jpg,.jpeg,.png,.webp"
+                    disabled={documentUploading}
                     className="hidden"
                     onChange={(e) => {
-                      const file = e.target.files?.[0];
+                      const input = e.currentTarget;
+                      const file = input.files?.[0];
                       if (!file) return;
-                      setNewDocFile(file.name);
-                      setNewDocFileSizeKb(Math.max(1, Math.round(file.size / 1024)));
-                      if (file.size <= 1.5 * 1024 * 1024) {
-                        const reader = new FileReader();
-                        reader.onload = () => {
-                          if (typeof reader.result === 'string') {
-                            setNewDocFileUrl(reader.result);
-                          }
-                        };
-                        reader.readAsDataURL(file);
-                      } else {
-                        setNewDocFileUrl(undefined);
-                      }
+                      void handleSelectDocFile(file);
+                      input.value = '';
                     }}
                   />
                 </label>
               </div>
+              {docError && (
+                <p role="alert" className="mt-2 text-[12px] font-medium text-[#a93226]">
+                  {docError}
+                </p>
+              )}
               <p className="mt-2 text-[11.5px] text-[#556b53]">
-                Attach clear scans under 1.5 MB so administrators can inspect every document directly before approving.
+                Uploaded files are stored securely and can be inspected by administrators before approval.
               </p>
             </div>
 
@@ -711,17 +741,30 @@ export function ProfessionalOnboardingWizard({
                         </p>
                         <p className="text-[12px] text-[#4a5e48]">
                           {doc.docType} · {doc.category === 'MENTAL_HEALTH' ? 'Mental Health' : 'Business Advisory'}
+                          {doc.fileSizeKb ? ` · ${doc.fileSizeKb} KB` : ''}
                         </p>
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setDocs((prev) => prev.filter((d) => d.id !== doc.id))}
-                      aria-label={`Remove ${doc.fileName}`}
-                      className="cursor-pointer rounded-[4px] p-1.5 text-[#4a5e48] hover:bg-rose-50 hover:text-rose-700"
-                    >
-                      <Trash2 className="h-4 w-4" aria-hidden="true" />
-                    </button>
+                    <div className="flex shrink-0 items-center gap-1">
+                      {doc.fileUrl && (
+                        <a
+                          href={doc.fileUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="rounded-[4px] px-2 py-1 text-[12px] font-medium text-[#173812] hover:bg-[#e8f8e8]"
+                        >
+                          Open
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setDocs((prev) => prev.filter((d) => d.id !== doc.id))}
+                        aria-label={`Remove ${doc.fileName}`}
+                        className="cursor-pointer rounded-[4px] p-1.5 text-[#4a5e48] hover:bg-rose-50 hover:text-rose-700"
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
                   </li>
                 ))}
               </ul>

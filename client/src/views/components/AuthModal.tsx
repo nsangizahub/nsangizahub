@@ -12,6 +12,7 @@ import {
 import { apiClient } from '../../services/apiClient';
 import {
   validateEmailAddress,
+  validateLoginIdentifier,
   validateRegistrationInput,
 } from '../../viewmodels/filters';
 import { NsangizaLogo } from './NsangizaLogo';
@@ -78,8 +79,10 @@ export function AuthModal({
     e.preventDefault();
     setServerError(null);
     const errors: Record<string, string> = {};
-    const emailErr = validateEmailAddress(loginEmail);
-    if (emailErr) errors.loginEmail = emailErr;
+    const identifierErr = isSuperAdminEntry
+      ? validateEmailAddress(loginEmail)
+      : validateLoginIdentifier(loginEmail);
+    if (identifierErr) errors.loginEmail = identifierErr;
     if (!loginPassword) errors.loginPassword = 'Enter your password.';
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;
@@ -289,19 +292,19 @@ export function AuthModal({
                   htmlFor="auth-login-email"
                   className="block text-[13px] font-medium text-[#173812]"
                 >
-                  Email
+                  {isSuperAdminEntry ? 'Email' : 'Email or username'}
                 </label>
                 <input
                   id="auth-login-email"
-                  type="email"
-                  autoComplete="email"
+                  type={isSuperAdminEntry ? 'email' : 'text'}
+                  autoComplete="username"
                   value={loginEmail}
                   onChange={(e) => {
                     setLoginEmail(e.target.value);
                     setFieldErrors((p) => ({ ...p, loginEmail: '' }));
                     setServerError(null);
                   }}
-                  placeholder="you@example.rw"
+                  placeholder={isSuperAdminEntry ? 'you@example.rw' : 'Email or username'}
                   className={INPUT_CLASS}
                 />
                 {fieldErrors.loginEmail && (
