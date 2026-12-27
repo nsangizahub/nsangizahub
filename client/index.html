@@ -189,11 +189,46 @@
       href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <style>
+      #initial-load-bar {
+        position: fixed;
+        inset: 0 0 auto 0;
+        height: 3px;
+        overflow: hidden;
+        z-index: 130;
+        pointer-events: none;
+        background: transparent;
+      }
+      #initial-load-bar::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 33.333%;
+        background: #5db14d;
+        border-radius: 0 999px 999px 0;
+        animation: initial-load-slide 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      }
+      @keyframes initial-load-slide {
+        0% {
+          transform: translateX(-100%);
+        }
+        100% {
+          transform: translateX(300%);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #initial-load-bar {
+          display: none;
+        }
+      }
+    </style>
   </head>
   <body
     class="bg-white text-[#0d210b] antialiased selection:bg-[#5db14d]/20 selection:text-[#0d210b]"
   >
     <div id="root"></div>
+    <div id="initial-load-bar" aria-hidden="true"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

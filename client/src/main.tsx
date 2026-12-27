@@ -11,3 +11,8 @@ if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
 }
 
 createRoot(document.getElementById('root')!).render(<App />);
+
+// Remove the pre-React HTML progress bar once the app has painted.
+window.requestAnimationFrame(() => {
+  document.getElementById('initial-load-bar')?.remove();
+});

@@ -64,13 +64,13 @@
   background-size: 22px 22px;
 }
 
-/* Preloader & Loader Keyframes */
-@keyframes preloader-spin {
+/* Top page progress (Google-style) & loader keyframes */
+@keyframes top-progress {
   0% {
-    transform: rotate(0deg);
+    transform: translateX(-100%);
   }
   100% {
-    transform: rotate(360deg);
+    transform: translateX(300%);
   }
 }
 
@@ -135,8 +135,9 @@
   }
 }
 
-.animate-preloader-spin {
-  animation: preloader-spin 1.15s linear infinite;
+.animate-top-progress {
+  animation: top-progress 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform;
 }
 
 .animate-route-progress {

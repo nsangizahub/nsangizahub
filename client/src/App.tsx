@@ -262,9 +262,14 @@ export default function App() {
           fallback={
             <div
               role="status"
-              className="flex min-h-[40vh] items-center justify-center text-sm text-[#4a5e48]"
+              aria-live="polite"
+              className="flex min-h-[50vh] items-center justify-center"
             >
-              Loading page...
+              <span
+                aria-hidden="true"
+                className="h-6 w-6 animate-spin rounded-full border-[3px] border-[#d9ecd7] border-t-[#5db14d]"
+              />
+              <span className="sr-only">Loading page</span>
             </div>
           }
         >

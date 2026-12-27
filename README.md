@@ -75,7 +75,7 @@ The repository ships deployment configs for a split deployment:
 3. Deploy. Add both `https://www.nsangizahub.rw` and `https://nsangizahub.rw` as custom domains in Vercel, and set `www.nsangizahub.rw` as the primary domain. Make sure every frontend origin is listed in Render's `CLIENT_ORIGINS` (Render restarts automatically when env vars change).
 4. Redeploy on Vercel whenever `VITE_API_URL`, `VITE_SITE_URL`, or `VITE_WS_URL` changes, because Vite inlines public env vars at build time.
 
-Because `/api/*` is proxied under `https://www.nsangizahub.rw`, refresh cookies are first-party in production and work without cross-site cookie restrictions. Render Free instances wake in about a minute; the client keeps bootstrap and auth requests open for up to 90 seconds, retries Render's loading page, and Vercel's external-rewrite timeout is 120 seconds. Direct API and WebSocket calls still require HTTPS; Render provides it automatically. If you instead want one service to serve both SPA and API, deploy the whole repo on Render with `SERVE_CLIENT=true` and run `npm run build && npm run start`.
+Because `/api/*` is proxied under `https://www.nsangizahub.rw`, refresh cookies are first-party in production and work without cross-site cookie restrictions. Render Free instances wake in about a minute; the client keeps bootstrap and auth requests open for up to 110 seconds, retries Render's loading page, and Vercel's external-rewrite timeout is 120 seconds. Direct API and WebSocket calls still require HTTPS; Render provides it automatically. If you instead want one service to serve both SPA and API, deploy the whole repo on Render with `SERVE_CLIENT=true` and run `npm run build && npm run start`.
 
 ## Environment variables
 
@@ -139,7 +139,7 @@ The repository ships no demo/seed records or seed scripts. Fresh databases start
 ### Client (`client/src`)
 
 - `models/nsangizaModels.ts` — domain types, labels, static asset paths, and the empty site-content shape.
-- `services/apiClient.ts` — typed API client: same-origin `/api` default with Vercel/Render cold-start retries and 90s bootstrap/auth timeouts, in-memory access token, single-flight refresh via httpOnly cookie, automatic 401 retry, all endpoints (auth, superadmin auth, bootstrap, dashboard, appointments, messages, payments, check-ins, uploads, admin).
+- `services/apiClient.ts` — typed API client: same-origin `/api` default with Vercel/Render cold-start retries and 110s bootstrap/auth timeouts, in-memory access token, single-flight refresh via httpOnly cookie, automatic 401 retry, all endpoints (auth, superadmin auth, bootstrap, dashboard, appointments, messages, payments, check-ins, uploads, admin).
 - `services/realtimeChat.ts` — authenticated WebSocket connection for live consultation broadcast/receive; sending is REST-based with optimistic UI + echo dedupe.
 - `services/routes.ts`, `services/shareLinks.ts`, `services/seo.ts` — clean path routing (`/about`, `/directory`, ...), canonical/OG/Twitter locale updates for `SITE_URL`, per-page SEO metadata, and WebPage/BreadcrumbList JSON-LD generation.
 - `services/cloudinary.ts` — client-side image compression + server upload (`POST /api/uploads/image`); the API requires configured Cloudinary storage.

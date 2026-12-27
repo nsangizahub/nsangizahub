@@ -29,7 +29,11 @@ import {
   type VerificationStatus,
 } from '../models/nsangizaModels';
 import { TRANSLATIONS } from '../models/translations';
-import { apiClient, type DashboardPayload } from '../services/apiClient';
+import {
+  apiClient,
+  type BootstrapPayload,
+  type DashboardPayload,
+} from '../services/apiClient';
 import { pageFromPathname, pathForPage } from '../services/routes';
 import {
   getBrowserNotificationPermission,
@@ -91,7 +95,58 @@ function initialPage(): PageId {
   return pageFromPathname(window.location.pathname);
 }
 
+const PUBLIC_CACHE_KEY = 'nsangiza_public_content_v1';
+const PUBLIC_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+const BOOT_PROGRESS_MAX_MS = 8_000;
+
+type CachedPublicContent = Partial<BootstrapPayload>;
+
+function arrayOrEmpty<T>(value: unknown): T[] {
+  return Array.isArray(value) ? (value as T[]) : [];
+}
+
+function readCachedPublicContent(): CachedPublicContent | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(PUBLIC_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { cachedAt?: unknown; data?: unknown };
+    if (
+      typeof parsed?.cachedAt !== 'number' ||
+      Date.now() - parsed.cachedAt > PUBLIC_CACHE_MAX_AGE_MS ||
+      !parsed.data ||
+      typeof parsed.data !== 'object'
+    ) {
+      return null;
+    }
+    return parsed.data as CachedPublicContent;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedPublicContent(data: BootstrapPayload): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(
+      PUBLIC_CACHE_KEY,
+      JSON.stringify({ cachedAt: Date.now(), data })
+    );
+  } catch {
+    // Storage may be unavailable or full; network loading still works.
+  }
+}
+
+let cachedPublicContent: CachedPublicContent | null | undefined;
+function initialPublicContent(): CachedPublicContent | null {
+  if (cachedPublicContent === undefined) {
+    cachedPublicContent = readCachedPublicContent();
+  }
+  return cachedPublicContent;
+}
+
 export function useNsangizaViewModel() {
+  const cachedContent = initialPublicContent();
   const [activePage, setActivePage] = useState<PageId>(initialPage);
   const [language, setLanguageState] = useState<LanguageCode>(readStoredLanguage);
   const [isBootLoading, setIsBootLoading] = useState<boolean>(() => {
@@ -113,18 +168,44 @@ export function useNsangizaViewModel() {
   const [gpsError, setGpsError] = useState<string | null>(null);
   const gpsWatchRef = useRef<number | null>(null);
 
-  // Public catalogue is loaded from /api/bootstrap.
-  const [professionals, setProfessionals] = useState<ProfessionalProfile[]>([]);
-  const [staffProfiles, setStaffProfiles] = useState<PublicStaffProfile[]>([]);
-  const [seminars, setSeminars] = useState<SeminarItem[]>([]);
-  const [resources, setResources] = useState<EducationalResource[]>([]);
-  const [books, setBooks] = useState<BookItem[]>([]);
-  const [siteContent, setSiteContent] = useState<SiteContentConfig>(EMPTY_SITE_CONTENT);
-  const [emergencyContacts, setEmergencyContacts] = useState<EmergencyContact[]>([]);
-  const [privacySections, setPrivacySections] = useState<LegalSection[]>([]);
-  const [termsSections, setTermsSections] = useState<LegalSection[]>([]);
-  const [checkInQuestions, setCheckInQuestions] = useState<CheckInQuestion[]>([]);
-  const [superAdminRegistrationOpen, setSuperAdminRegistrationOpen] = useState(true);
+  // Public catalogue is hydrated from a short-lived cache for instant paint,
+  // then refreshed from /api/bootstrap in the background.
+  const [professionals, setProfessionals] = useState<ProfessionalProfile[]>(() =>
+    arrayOrEmpty<ProfessionalProfile>(cachedContent?.professionals)
+  );
+  const [staffProfiles, setStaffProfiles] = useState<PublicStaffProfile[]>(() =>
+    arrayOrEmpty<PublicStaffProfile>(cachedContent?.staffProfiles)
+  );
+  const [seminars, setSeminars] = useState<SeminarItem[]>(() =>
+    arrayOrEmpty<SeminarItem>(cachedContent?.seminars)
+  );
+  const [resources, setResources] = useState<EducationalResource[]>(() =>
+    arrayOrEmpty<EducationalResource>(cachedContent?.resources)
+  );
+  const [books, setBooks] = useState<BookItem[]>(() =>
+    arrayOrEmpty<BookItem>(cachedContent?.books)
+  );
+  const [siteContent, setSiteContent] = useState<SiteContentConfig>(() => ({
+    ...EMPTY_SITE_CONTENT,
+    ...(cachedContent?.siteContent && typeof cachedContent.siteContent === 'object'
+      ? cachedContent.siteContent
+      : {}),
+  }));
+  const [emergencyContacts, setEmergencyContacts] = useState<EmergencyContact[]>(() =>
+    arrayOrEmpty<EmergencyContact>(cachedContent?.emergencyContacts)
+  );
+  const [privacySections, setPrivacySections] = useState<LegalSection[]>(() =>
+    arrayOrEmpty<LegalSection>(cachedContent?.privacySections)
+  );
+  const [termsSections, setTermsSections] = useState<LegalSection[]>(() =>
+    arrayOrEmpty<LegalSection>(cachedContent?.termsSections)
+  );
+  const [checkInQuestions, setCheckInQuestions] = useState<CheckInQuestion[]>(() =>
+    arrayOrEmpty<CheckInQuestion>(cachedContent?.checkInQuestions)
+  );
+  const [superAdminRegistrationOpen, setSuperAdminRegistrationOpen] = useState(
+    cachedContent?.superAdminRegistrationOpen !== false
+  );
 
   // Authenticated, role-scoped data (loaded from /api/me/dashboard).
   const [appointments, setAppointments] = useState<AppointmentItem[]>([]);
@@ -238,6 +319,7 @@ export function useNsangizaViewModel() {
     async (silent = false): Promise<void> => {
       try {
         const data = await apiClient.fetchBootstrap();
+        writeCachedPublicContent(data);
         setSiteContent({ ...EMPTY_SITE_CONTENT, ...(data.siteContent ?? {}) });
         setProfessionals(data.professionals ?? []);
         setStaffProfiles(data.staffProfiles ?? []);
@@ -263,22 +345,13 @@ export function useNsangizaViewModel() {
     [notify]
   );
 
-  // Fast initial preloader (minimal delay so app opens immediately)
-  useEffect(() => {
-    if (!isBootLoading) return;
-    const fadeTimer = window.setTimeout(() => setIsBootFading(true), 120);
-    const doneTimer = window.setTimeout(() => {
-      setIsBootLoading(false);
-      setIsBootFading(false);
-    }, 260);
-    return () => {
-      window.clearTimeout(fadeTimer);
-      window.clearTimeout(doneTimer);
-    };
-  }, [isBootLoading]);
-
   // Load public content, restore any refresh-cookie session, and handle browser history.
   useEffect(() => {
+    let cancelled = false;
+    let bootFinishing = false;
+    let bootFadeTimer: number | null = null;
+    let bootMaxTimer: number | null = null;
+
     const onPopState = () => {
       setSelectedProfessional(null);
       setSelectedResource(null);
@@ -288,16 +361,43 @@ export function useNsangizaViewModel() {
     };
     window.addEventListener('popstate', onPopState);
 
-    void loadBootstrap();
+    const showInitialProgress = !shouldSkipPreloader(window.location.search);
+    const finishBootProgress = () => {
+      if (cancelled || bootFinishing) return;
+      bootFinishing = true;
+      if (bootMaxTimer !== null) {
+        window.clearTimeout(bootMaxTimer);
+        bootMaxTimer = null;
+      }
+      setIsBootFading(true);
+      bootFadeTimer = window.setTimeout(() => {
+        if (cancelled) return;
+        setIsBootLoading(false);
+        setIsBootFading(false);
+      }, 160);
+    };
+
+    if (showInitialProgress) {
+      bootMaxTimer = window.setTimeout(finishBootProgress, BOOT_PROGRESS_MAX_MS);
+    }
+
+    const bootstrapPromise = loadBootstrap();
+    if (showInitialProgress) {
+      void bootstrapPromise.then(finishBootProgress, finishBootProgress);
+    }
+
     void (async () => {
       const user = await apiClient.restoreSession();
-      if (!user) return;
+      if (cancelled || !user) return;
       sessionRef.current = user;
       setSession(user);
-      await loadDashboardFor(user, true);
+      void loadDashboardFor(user, true);
     })();
 
     return () => {
+      cancelled = true;
+      if (bootFadeTimer !== null) window.clearTimeout(bootFadeTimer);
+      if (bootMaxTimer !== null) window.clearTimeout(bootMaxTimer);
       window.removeEventListener('popstate', onPopState);
       stopGpsWatch(gpsWatchRef.current);
       gpsWatchRef.current = null;
